@@ -2,25 +2,26 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.2.0)
+## Características (v0.2.1)
 
 - **Flujo guiado paso a paso (timeline)** sin barra lateral ni distracciones: cada paso muestra su descripción, progreso y botones de instalación directa.
 - **Logo e icono propio** incrustado en la interfaz, el ejecutable y el instalador de Velopack.
 - **Detección automática de GPU** con DXGI (`windows-rs`): muestra el driver oficial correspondiente a tu tarjeta (NVIDIA o AMD; ambos si no se detecta).
 - **Detección de programas ya instalados** mediante `winget export` en segundo plano.
 - **Instalación silenciosa con `winget`**: individual, por paso (*Instalar paso*) o completa (*Instalar todo*) en cola secuencial sin consolas.
-- **Botón *Descargar*** para elementos sin paquete oficial en `winget` (como NVIDIA App, AMD Adrenalin o RustyFiles).
+- **Autodescarga e instalación directa** para apps fuera de `winget` (**NVIDIA App** con `/s` + UAC y el último release x64 de **RustyFiles** con `--silent` desde GitHub).
+- **Botón *Descargar*** para elementos sin instalador directo ni `winget` (como AMD Adrenalin), abriendo el enlace oficial en segundo plano sin bloquear ni cerrar la app.
 - **Interfaz responsiva y animada** construida con **GPUI** (`gpui-kit 1.1`), iconos **Lucide** y animaciones nativas de entrada, despliegue, progreso y pulso del paso actual.
 - **Catálogo editable con migración automática** en `%APPDATA%\SetUpper\catalog.json` y recarga en caliente con `notify`.
 - **Actualizaciones automáticas** mediante **Velopack** desde GitHub Releases.
 
-## Formato del catálogo (`catalog.json` v2)
+## Formato del catálogo (`catalog.json` v3)
 
-Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo v1, SetUpper lo respalda automáticamente en `catalog.v1.bak.json` y actualiza al formato v2.
+Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo anterior (v1 o v2), SetUpper lo respalda automáticamente en `catalog.v<N>.bak.json` y actualiza al formato v3.
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "steps": [
     {
       "id": "mi-paso",
@@ -36,6 +37,7 @@ Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\Set
           "winget_id": "Autor.MiApp",
           "download_url": null,
           "gpu_vendor": null,
+          "installer": null,
           "open_source": true
         }
       ]
@@ -44,7 +46,10 @@ Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\Set
 }
 ```
 
-- `winget_id`: si es `null`, la acción principal pasa a ser **Descargar** y abre `download_url` (o `homepage` / `repo_url`).
+- `winget_id`: instala mediante `winget`.
+- `installer`: instalador directo opcional cuando no hay paquete en `winget`. Soporta dos modos:
+  - `{ "kind": "nvidia_app", "page_url": "...", "fallback_url": "...", "silent_args": ["/s"] }` (elevado con UAC).
+  - `{ "kind": "github_release", "repo": "owner/repo", "asset_suffix": "win-Setup.exe", "exclude_substrings": ["arm64"], "silent_args": ["--silent"], "elevate": false }`.
 - `gpu_vendor`: opcional (`"nvidia"` o `"amd"`); oculta el item si tu GPU es del otro fabricante.
 - `open_source`: muestra el badge *Open source* cuando es `true`.
 

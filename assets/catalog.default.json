@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "steps": [
     {
       "id": "vcredist",
@@ -127,10 +127,16 @@
         {
           "id": "nvidia-app",
           "name": "NVIDIA App (drivers GeForce/RTX)",
-          "description": "Aplicación oficial de NVIDIA para descargar e instalar el último driver Game Ready o Studio.",
+          "description": "Descarga automáticamente la última versión de NVIDIA App (que autodetecta tu GPU GeForce/RTX) y la instala de forma desatendida.",
           "homepage": "https://www.nvidia.com/es-la/drivers/",
           "download_url": "https://www.nvidia.com/es-la/software/nvidia-app/",
           "gpu_vendor": "nvidia",
+          "installer": {
+            "kind": "nvidia_app",
+            "page_url": "https://www.nvidia.com/en-us/software/nvidia-app/",
+            "fallback_url": "https://us.download.nvidia.com/nvapp/client/11.0.9.603/x64/NVIDIA_app_v11.0.9.603_x64.exe",
+            "silent_args": ["/s"]
+          },
           "open_source": false
         },
         {
@@ -207,6 +213,14 @@
           "repo_url": "https://github.com/gelenmedya/rustyfiles",
           "homepage": "https://github.com/gelenmedya/rustyfiles",
           "download_url": "https://github.com/gelenmedya/rustyfiles/releases/latest",
+          "installer": {
+            "kind": "github_release",
+            "repo": "gelenmedya/rustyfiles",
+            "asset_suffix": "win-Setup.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["--silent"],
+            "elevate": false
+          },
           "open_source": true
         }
       ]

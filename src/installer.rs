@@ -1,3 +1,4 @@
+use crate::downloader::{self, DirectInstaller};
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 
@@ -16,6 +17,18 @@ pub enum InstallStatus {
 pub enum InstallOutcome {
     Success,
     Failed(String),
+}
+
+/// Instala un elemento vía `winget` o mediante un instalador directo (`DirectInstaller`).
+/// Debe ejecutarse siempre en un hilo de fondo.
+pub fn install_item(winget_id: Option<&str>, direct: Option<&DirectInstaller>) -> InstallOutcome {
+    if let Some(id) = winget_id {
+        install_with_winget(id)
+    } else if let Some(spec) = direct {
+        downloader::download_and_install(spec)
+    } else {
+        InstallOutcome::Failed("No hay método de instalación configurado".to_string())
+    }
 }
 
 /// Instala un paquete usando `winget` sin ventana de consola.

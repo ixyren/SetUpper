@@ -84,6 +84,31 @@ pub fn detect_installed_winget_ids() -> HashSet<String> {
     ids
 }
 
+/// Detecta aplicaciones instaladas directamente (fuera de winget) devolviendo sus IDs de catálogo.
+pub fn detect_local_installed_item_ids() -> HashSet<String> {
+    let mut ids = HashSet::new();
+
+    if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
+        let rusty_dir = std::path::PathBuf::from(local_app_data)
+            .join("rustyfiles")
+            .join("current");
+        if rusty_dir.exists() {
+            ids.insert("rustyfiles-app".to_string());
+        }
+    }
+
+    let nvidia_app_exe =
+        std::path::Path::new(r"C:\Program Files\NVIDIA Corporation\NVIDIA app\CEF\NVIDIA App.exe");
+    if nvidia_app_exe.exists() {
+        ids.insert("nvidia-app".to_string());
+    }
+
+    if !ids.is_empty() {
+        log::info!("Instalaciones locales detectadas: {:?}", ids);
+    }
+    ids
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

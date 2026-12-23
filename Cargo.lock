@@ -6242,7 +6242,7 @@ dependencies = [
 
 [[package]]
 name = "setupper"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "dirs 7.0.0",
@@ -6254,6 +6254,7 @@ dependencies = [
  "resvg",
  "serde",
  "serde_json",
+ "ureq",
  "velopack",
  "windows 0.101.0",
  "winresource",

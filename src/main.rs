@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod catalog;
+mod downloader;
 mod gpu;
 mod installed;
 mod installer;

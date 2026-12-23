@@ -188,19 +188,29 @@ impl SetUpperApp {
 
     fn spawn_installed_scan(&self, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
-            let found = cx
+            let (found_winget, found_local) = cx
                 .background_executor()
-                .spawn(async { installed::detect_installed_winget_ids() })
+                .spawn(async {
+                    (
+                        installed::detect_installed_winget_ids(),
+                        installed::detect_local_installed_item_ids(),
+                    )
+                })
                 .await;
-            if found.is_empty() {
+            if found_winget.is_empty() && found_local.is_empty() {
                 return;
             }
             let _ = this.update(cx, |app, cx| {
                 let mut changed = false;
                 for step in &app.catalog.steps {
                     for item in &step.items {
-                        if let Some(wid) = item.winget_id.as_deref()
-                            && found.contains(&wid.to_ascii_lowercase())
+                        let matched_winget = item
+                            .winget_id
+                            .as_deref()
+                            .map(|wid| found_winget.contains(&wid.to_ascii_lowercase()))
+                            .unwrap_or(false);
+                        let matched_local = found_local.contains(&item.id);
+                        if (matched_winget || matched_local)
                             && !matches!(
                                 app.statuses.get(&item.id),
                                 Some(
@@ -310,16 +320,41 @@ impl SetUpperApp {
         cx.notify();
     }
 
-    fn open_url(&mut self, url: String, _cx: &mut Context<Self>) {
-        if let Err(e) = winshell::open_url(&url) {
-            log::error!("Error abriendo enlace {url}: {e:#}");
-        }
+    fn open_url(&mut self, url: String, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let res = cx
+                .background_executor()
+                .spawn(async move { winshell::open_url(&url).map_err(|e| format!("{e:#}")) })
+                .await;
+            if let Err(err) = res {
+                log::error!("Error abriendo enlace: {err}");
+                let _ = this.update(cx, |app, cx| {
+                    app.pending_toasts
+                        .push((true, "No se pudo abrir el enlace".to_string(), err));
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
     }
 
-    fn open_catalog_file(&mut self, _cx: &mut Context<Self>) {
-        if let Err(e) = winshell::open_path(&self.catalog_path) {
-            log::error!("Error abriendo catálogo: {e:#}");
-        }
+    fn open_catalog_file(&mut self, cx: &mut Context<Self>) {
+        let path = self.catalog_path.clone();
+        cx.spawn(async move |this, cx| {
+            let res = cx
+                .background_executor()
+                .spawn(async move { winshell::open_path(&path).map_err(|e| format!("{e:#}")) })
+                .await;
+            if let Err(err) = res {
+                log::error!("Error abriendo catálogo: {err}");
+                let _ = this.update(cx, |app, cx| {
+                    app.pending_toasts
+                        .push((true, "No se pudo abrir el catálogo".to_string(), err));
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
     }
 
     fn reload_catalog_action(&mut self, cx: &mut Context<Self>) {
@@ -404,10 +439,12 @@ impl SetUpperApp {
             self.process_next_install(cx);
             return;
         };
-        let Some(winget_id) = item.winget_id.clone() else {
+        let winget_id = item.winget_id.clone();
+        let direct_installer = item.installer.clone();
+        if winget_id.is_none() && direct_installer.is_none() {
             self.process_next_install(cx);
             return;
-        };
+        }
         let item_name = item.name.clone();
 
         self.installing_active = true;
@@ -418,7 +455,9 @@ impl SetUpperApp {
         cx.spawn(async move |this, cx| {
             let outcome = cx
                 .background_executor()
-                .spawn(async move { installer::install_with_winget(&winget_id) })
+                .spawn(async move {
+                    installer::install_item(winget_id.as_deref(), direct_installer.as_ref())
+                })
                 .await;
 
             let _ = this.update(cx, |app, cx| {

@@ -3,6 +3,18 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.2.1] - 2026-12-22
+
+### Corregido
+- Crash (`0xc0000409`) al pulsar **Descargar**, **Abrir repositorio** o **Abrir catálogo**: `ShellExecuteW` ahora se ejecuta siempre en un hilo de fondo en lugar del hilo de UI de GPUI, evitando la reentrada en el `WndProc`. Los errores al abrir enlaces se muestran como notificación.
+
+### Añadido
+- Nuevo módulo de autodescarga e instalación directa (`src/downloader.rs`) usando `ureq` y ejecución elevada con espera (`ShellExecuteExW` + `WaitForSingleObject`).
+- **NVIDIA App** conectado al instalador oficial x64 (resuelto dinámicamente desde la página de NVIDIA con URL de respaldo) e instalación desatendida con `/s` (con UAC) que autodetecta la GPU instalada.
+- **RustyFiles** conectado a los releases de `gelenmedya/rustyfiles` en GitHub: descarga automáticamente el último instalador `win-Setup.exe` (x64) y lo instala silenciosamente con `--silent` sin UAC.
+- Detección local de instalaciones directas de **NVIDIA App** y **RustyFiles** al arrancar y al recargar el catálogo.
+- Catálogo actualizado a **v3** (respalda automáticamente el anterior en `catalog.v2.bak.json`).
+
 ## [0.2.0] - 2026-12-22
 
 ### Cambiado

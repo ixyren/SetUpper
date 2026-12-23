@@ -1,3 +1,4 @@
+use crate::downloader::DirectInstaller;
 use crate::gpu::GpuVendor;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -5,7 +6,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const CATALOG_VERSION: u32 = 2;
+pub const CATALOG_VERSION: u32 = 3;
 pub const DEFAULT_CATALOG_JSON: &str = include_str!("../assets/catalog.default.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -45,12 +46,14 @@ pub struct Item {
     #[serde(default)]
     pub gpu_vendor: Option<String>,
     #[serde(default)]
+    pub installer: Option<DirectInstaller>,
+    #[serde(default)]
     pub open_source: bool,
 }
 
 impl Item {
     pub fn is_installable(&self) -> bool {
-        self.winget_id.is_some()
+        self.winget_id.is_some() || self.installer.is_some()
     }
 
     #[allow(dead_code)]
@@ -208,24 +211,28 @@ pub fn load_catalog() -> LoadedCatalog {
     };
 
     if needs_migration(&value) {
+        let old_ver = value
+            .get("version")
+            .and_then(Value::as_u64)
+            .unwrap_or(1);
+        let backup_name = format!("catalog.v{old_ver}.bak.json");
         let backup_path = path
             .parent()
             .unwrap_or_else(|| Path::new("."))
-            .join("catalog.v1.bak.json");
+            .join(&backup_name);
         let _ = fs::remove_file(&backup_path);
         match fs::rename(&path, &backup_path).and_then(|_| fs::write(&path, DEFAULT_CATALOG_JSON)) {
             Ok(()) => {
                 log::info!(
-                    "Catálogo migrado de v1 a v2; copia guardada en {}",
+                    "Catálogo migrado de v{old_ver} a v{CATALOG_VERSION}; copia guardada en {}",
                     backup_path.display()
                 );
                 return LoadedCatalog {
                     catalog: Catalog::default_catalog(),
                     path,
-                    warning: Some(
-                        "Se actualizó el catálogo al formato por pasos; tu catálogo anterior se guardó en catalog.v1.bak.json."
-                            .to_string(),
-                    ),
+                    warning: Some(format!(
+                        "Se actualizó el catálogo a la versión {CATALOG_VERSION}; tu catálogo anterior se guardó en {backup_name}."
+                    )),
                 };
             }
             Err(e) => {
@@ -267,7 +274,7 @@ mod tests {
     #[test]
     fn default_catalog_has_eight_ordered_steps_and_all_vcredist() {
         let cat = Catalog::default_catalog();
-        assert_eq!(cat.version, 2);
+        assert_eq!(cat.version, 3);
 
         let ids: Vec<&str> = cat.steps.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(
@@ -348,7 +355,7 @@ mod tests {
     }
 
     #[test]
-    fn migration_detects_v1_format() {
+    fn migration_detects_older_formats() {
         let v1: Value = serde_json::from_str(r#"{"version": 1, "programs": []}"#).unwrap();
         assert!(needs_migration(&v1));
 
@@ -356,7 +363,29 @@ mod tests {
         assert!(needs_migration(&v1_no_ver));
 
         let v2: Value = serde_json::from_str(r#"{"version": 2, "steps": []}"#).unwrap();
-        assert!(!needs_migration(&v2));
+        assert!(needs_migration(&v2));
+
+        let v3: Value = serde_json::from_str(r#"{"version": 3, "steps": []}"#).unwrap();
+        assert!(!needs_migration(&v3));
+    }
+
+    #[test]
+    fn direct_installers_are_configured_for_nvidia_and_rustyfiles() {
+        let cat = Catalog::default_catalog();
+        let rf = cat.find_item("rustyfiles-app").unwrap();
+        assert!(rf.is_installable());
+        assert!(rf.install_command().is_none());
+        assert!(matches!(
+            rf.installer,
+            Some(DirectInstaller::GithubRelease { .. })
+        ));
+
+        let nv = cat.find_item("nvidia-app").unwrap();
+        assert!(nv.is_installable());
+        assert!(matches!(nv.installer, Some(DirectInstaller::NvidiaApp { .. })));
+
+        let amd = cat.find_item("amd-adrenalin").unwrap();
+        assert!(!amd.is_installable());
     }
 
     #[test]
