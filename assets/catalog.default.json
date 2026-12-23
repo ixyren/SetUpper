@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "steps": [
     {
       "id": "vcredist",
@@ -463,6 +463,18 @@
       "title": "Multimedia y utilidades",
       "description": "Aplicaciones esenciales del día a día para reproducción de vídeo, grabación de pantalla y edición rápida de texto.",
       "items": [
+        {
+          "id": "klite-mega",
+          "name": "K-Lite Codec Pack Mega (con Media Player Classic)",
+          "description": "Paquete completo de códecs de audio y vídeo junto con el reproductor Media Player Classic (MPC-HC) para reproducir cualquier formato.",
+          "homepage": "https://codecguide.com/download_k-lite_codec_pack_mega.htm",
+          "winget_id": "CodecGuide.K-LiteCodecPack.Mega",
+          "detect_paths": [
+            "%PROGRAMFILES(X86)%\\K-Lite Codec Pack\\MPC-HC64\\mpc-hc64.exe",
+            "%PROGRAMFILES(X86)%\\K-Lite Codec Pack"
+          ],
+          "open_source": false
+        },
         {
           "id": "vlc",
           "name": "VLC Media Player",

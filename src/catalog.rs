@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const CATALOG_VERSION: u32 = 4;
+pub const CATALOG_VERSION: u32 = 5;
 pub const DEFAULT_CATALOG_JSON: &str = include_str!("../assets/catalog.default.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -278,7 +278,7 @@ mod tests {
     #[test]
     fn default_catalog_has_eight_ordered_steps_and_all_vcredist() {
         let cat = Catalog::default_catalog();
-        assert_eq!(cat.version, 4);
+        assert_eq!(cat.version, 5);
 
         let ids: Vec<&str> = cat.steps.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(
@@ -373,7 +373,20 @@ mod tests {
         assert!(needs_migration(&v3));
 
         let v4: Value = serde_json::from_str(r#"{"version": 4, "steps": []}"#).unwrap();
-        assert!(!needs_migration(&v4));
+        assert!(needs_migration(&v4));
+
+        let v5: Value = serde_json::from_str(r#"{"version": 5, "steps": []}"#).unwrap();
+        assert!(!needs_migration(&v5));
+    }
+
+    #[test]
+    fn utilidades_includes_klite_mega() {
+        let cat = Catalog::default_catalog();
+        let util = cat.steps.iter().find(|s| s.id == "utilidades").unwrap();
+        assert!(
+            util.items.iter().any(|i| i.id == "klite-mega"
+                && i.winget_id.as_deref() == Some("CodecGuide.K-LiteCodecPack.Mega"))
+        );
     }
 
     #[test]

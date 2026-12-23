@@ -3,6 +3,12 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.2.3] - 2026-12-22
+
+### Añadido
+- **K-Lite Codec Pack Mega (con Media Player Classic)** (`CodecGuide.K-LiteCodecPack.Mega`) en el paso *Multimedia y utilidades*, con detección local por `mpc-hc64.exe` y carpeta de instalación.
+- Catálogo actualizado a **v5** (respalda automáticamente el anterior en `catalog.v4.bak.json`).
+
 ## [0.2.2] - 2026-12-22
 
 ### Añadido
