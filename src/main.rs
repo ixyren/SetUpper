@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod catalog;
+mod gpu;
+mod installed;
 mod installer;
 mod ui;
 mod updater;
@@ -26,12 +28,12 @@ fn main() {
             gpui_kit::init(cx);
             Theme::change(ThemeMode::Dark, None, cx);
 
-            let bounds = Bounds::centered(None, size(px(1220.0), px(790.0)), cx);
+            let bounds = Bounds::centered(None, size(px(1100.0), px(820.0)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_min_size: Some(Size {
-                    width: px(900.0),
-                    height: px(580.0),
+                    width: px(520.0),
+                    height: px(560.0),
                 }),
                 titlebar: Some(gpui_kit::TitlebarOptions {
                     title: Some("SetUpper".into()),

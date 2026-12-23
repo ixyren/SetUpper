@@ -1,126 +1,281 @@
 {
-  "version": 1,
-  "programs": [
+  "version": 2,
+  "steps": [
     {
-      "id": "git",
-      "name": "Git",
-      "description": "Sistema de control de versiones distribuido, rápido y estándar para cualquier proyecto.",
-      "category": "Desarrollo",
-      "repo_url": "https://github.com/git-for-windows/git",
-      "homepage": "https://git-scm.com",
-      "winget_id": "Git.Git",
-      "tags": ["cli", "vcs", "scm"],
-      "open_source": true
+      "id": "vcredist",
+      "title": "Librerías Visual C++ (todas las versiones)",
+      "description": "Paquetes redistribuibles de Microsoft Visual C++ desde 2005 hasta la actualidad (x86 y x64). Necesarios para que muchos juegos y aplicaciones funcionen sin errores de DLL.",
+      "items": [
+        {
+          "id": "vcredist-2005-x86",
+          "name": "Visual C++ 2005 (x86)",
+          "description": "Runtime de 32 bits para juegos y programas antiguos compilados con Visual C++ 2005.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2005.x86",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2005-x64",
+          "name": "Visual C++ 2005 (x64)",
+          "description": "Runtime de 64 bits para aplicaciones compiladas con Visual C++ 2005.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2005.x64",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2008-x86",
+          "name": "Visual C++ 2008 (x86)",
+          "description": "Runtime de 32 bits requerido por software clásico basado en Visual C++ 2008.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2008.x86",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2008-x64",
+          "name": "Visual C++ 2008 (x64)",
+          "description": "Runtime de 64 bits requerido por aplicaciones basadas en Visual C++ 2008.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2008.x64",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2010-x86",
+          "name": "Visual C++ 2010 (x86)",
+          "description": "Runtime de 32 bits empleado por numerosos juegos y herramientas de la época 2010.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2010.x86",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2010-x64",
+          "name": "Visual C++ 2010 (x64)",
+          "description": "Runtime de 64 bits para aplicaciones y juegos compilados con Visual C++ 2010.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2010.x64",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2012-x86",
+          "name": "Visual C++ 2012 (x86)",
+          "description": "Runtime de 32 bits necesario para compatibilidad con programas de Visual C++ 2012.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2012.x86",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2012-x64",
+          "name": "Visual C++ 2012 (x64)",
+          "description": "Runtime de 64 bits necesario para compatibilidad con programas de Visual C++ 2012.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2012.x64",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2013-x86",
+          "name": "Visual C++ 2013 (x86)",
+          "description": "Runtime de 32 bits muy utilizado por juegos y aplicaciones multimedia.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2013.x86",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2013-x64",
+          "name": "Visual C++ 2013 (x64)",
+          "description": "Runtime de 64 bits muy utilizado por juegos y aplicaciones multimedia.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2013.x64",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2015-x86",
+          "name": "Visual C++ 2015–2022 (x86)",
+          "description": "Runtime unificado v14 de 32 bits para aplicaciones modernas.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2015+.x86",
+          "open_source": false
+        },
+        {
+          "id": "vcredist-2015-x64",
+          "name": "Visual C++ 2015–2022 (x64)",
+          "description": "Runtime unificado v14 de 64 bits imprescindible en sistemas Windows actuales.",
+          "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+          "winget_id": "Microsoft.VCRedist.2015+.x64",
+          "open_source": false
+        }
+      ]
     },
     {
-      "id": "vscode",
-      "name": "Visual Studio Code",
-      "description": "Editor de código ligero y extensible con soporte integrado de depuración, Git y extensiones.",
-      "category": "Desarrollo",
-      "repo_url": "https://github.com/microsoft/vscode",
-      "homepage": "https://code.visualstudio.com",
-      "winget_id": "Microsoft.VisualStudioCode",
-      "tags": ["editor", "ide", "extensiones"],
-      "open_source": true
+      "id": "directx",
+      "title": "DirectX End-User Runtime",
+      "description": "Instala las librerías heredadas de DirectX 9/10/11 (D3DX, XAudio, XInput) que muchos juegos y herramientas gráficas siguen necesitando.",
+      "items": [
+        {
+          "id": "directx-runtime",
+          "name": "DirectX End-User Runtime",
+          "description": "Paquete oficial de Microsoft con los componentes heredados de DirectX para Windows.",
+          "homepage": "https://www.microsoft.com/download/details.aspx?id=35",
+          "winget_id": "Microsoft.DirectX",
+          "open_source": false
+        }
+      ]
     },
     {
-      "id": "rustup",
-      "name": "Rustup",
-      "description": "Instalador oficial de la toolchain de Rust (rustc, cargo, clippy y rustfmt).",
-      "category": "Desarrollo",
-      "repo_url": "https://github.com/rust-lang/rustup",
-      "homepage": "https://rustup.rs",
-      "winget_id": "Rustlang.Rustup",
-      "tags": ["rust", "compilador", "cli"],
-      "open_source": true
+      "id": "gpu",
+      "title": "Driver de tu tarjeta gráfica",
+      "description": "Mantén tu GPU actualizada para el mejor rendimiento en juegos, aceleración de interfaz y vídeo. SetUpper detecta automáticamente el fabricante de tu tarjeta.",
+      "items": [
+        {
+          "id": "nvidia-app",
+          "name": "NVIDIA App (drivers GeForce/RTX)",
+          "description": "Aplicación oficial de NVIDIA para descargar e instalar el último driver Game Ready o Studio.",
+          "homepage": "https://www.nvidia.com/es-la/drivers/",
+          "download_url": "https://www.nvidia.com/es-la/software/nvidia-app/",
+          "gpu_vendor": "nvidia",
+          "open_source": false
+        },
+        {
+          "id": "amd-adrenalin",
+          "name": "AMD Software: Adrenalin Edition",
+          "description": "Instalador oficial de AMD para obtener los controladores Radeon más recientes.",
+          "homepage": "https://www.amd.com/es/support/download/drivers.html",
+          "download_url": "https://www.amd.com/es/support/download/drivers.html",
+          "gpu_vendor": "amd",
+          "open_source": false
+        }
+      ]
     },
     {
-      "id": "windows-terminal",
-      "name": "Windows Terminal",
-      "description": "Terminal moderna con pestañas, paneles divididos, GPU acelerada y soporte para PowerShell/WSL.",
-      "category": "Sistema",
-      "repo_url": "https://github.com/microsoft/terminal",
-      "homepage": "https://aka.ms/terminal",
-      "winget_id": "Microsoft.WindowsTerminal",
-      "tags": ["terminal", "shell", "powershell"],
-      "open_source": true
-    },
-    {
-      "id": "powertoys",
-      "name": "PowerToys",
-      "description": "Conjunto de utilidades de Microsoft para mejorar la productividad: FancyZones, PowerToys Run y más.",
-      "category": "Utilidades",
-      "repo_url": "https://github.com/microsoft/PowerToys",
-      "homepage": "https://learn.microsoft.com/windows/powertoys",
-      "winget_id": "Microsoft.PowerToys",
-      "tags": ["productividad", "ventanas", "launcher"],
-      "open_source": true
-    },
-    {
-      "id": "7zip",
-      "name": "7-Zip",
-      "description": "Compresor y descompresor de archivos rápido con alta tasa de compresión y soporte 7z, ZIP, RAR.",
-      "category": "Archivos",
-      "repo_url": "https://github.com/ip7z/7zip",
-      "homepage": "https://www.7-zip.org",
-      "winget_id": "7zip.7zip",
-      "tags": ["compresion", "zip", "archivos"],
-      "open_source": true
+      "id": "antigravity",
+      "title": "Herramientas de desarrollo para Antigravity",
+      "description": "Todo lo esencial para programar, ejecutar scripts, gestionar repositorios y trabajar con Antigravity desde el primer momento.",
+      "items": [
+        {
+          "id": "git",
+          "name": "Git",
+          "description": "Sistema de control de versiones distribuido imprescindible para clonar y gestionar proyectos.",
+          "repo_url": "https://github.com/git-for-windows/git",
+          "homepage": "https://git-scm.com",
+          "winget_id": "Git.Git",
+          "open_source": true
+        },
+        {
+          "id": "nodejs-lts",
+          "name": "Node.js LTS + npm",
+          "description": "Entorno de ejecución JavaScript estable junto con el gestor de paquetes npm.",
+          "repo_url": "https://github.com/nodejs/node",
+          "homepage": "https://nodejs.org",
+          "winget_id": "OpenJS.NodeJS.LTS",
+          "open_source": true
+        },
+        {
+          "id": "python-314",
+          "name": "Python 3.14",
+          "description": "Intérprete de Python con pip para automatización, scripts y herramientas de IA.",
+          "repo_url": "https://github.com/python/cpython",
+          "homepage": "https://www.python.org",
+          "winget_id": "Python.Python.3.14",
+          "open_source": true
+        },
+        {
+          "id": "github-cli",
+          "name": "GitHub CLI",
+          "description": "Herramienta oficial de línea de comandos para autenticar, crear repositorios y gestionar releases en GitHub.",
+          "repo_url": "https://github.com/cli/cli",
+          "homepage": "https://cli.github.com",
+          "winget_id": "GitHub.cli",
+          "open_source": true
+        },
+        {
+          "id": "antigravity-app",
+          "name": "Antigravity",
+          "description": "Entorno de desarrollo asistido por IA de Google para planificar, escribir y verificar código.",
+          "homepage": "https://antigravity.google",
+          "winget_id": "Google.Antigravity",
+          "open_source": false
+        }
+      ]
     },
     {
       "id": "rustyfiles",
-      "name": "RustyFiles",
-      "description": "Explorador de archivos rápido y acelerado por GPU escrito en Rust con doble panel, pestañas y vista previa.",
-      "category": "Archivos",
-      "repo_url": "https://github.com/gelenmedya/rustyfiles",
-      "homepage": "https://github.com/gelenmedya/rustyfiles",
-      "winget_id": null,
-      "tags": ["rust", "explorador", "archivos"],
-      "open_source": true
+      "title": "RustyFiles",
+      "description": "Un explorador de archivos rápido y moderno escrito en Rust para sustituir al Explorador de Windows.",
+      "items": [
+        {
+          "id": "rustyfiles-app",
+          "name": "RustyFiles",
+          "description": "Explorador de archivos acelerado por GPU con doble panel, pestañas y vista previa rápida.",
+          "repo_url": "https://github.com/gelenmedya/rustyfiles",
+          "homepage": "https://github.com/gelenmedya/rustyfiles",
+          "download_url": "https://github.com/gelenmedya/rustyfiles/releases/latest",
+          "open_source": true
+        }
+      ]
     },
     {
-      "id": "notepadpp",
-      "name": "Notepad++",
-      "description": "Editor de texto y código fuente rápido para Windows con resaltado de sintaxis y plugins.",
-      "category": "Utilidades",
-      "repo_url": "https://github.com/notepad-plus-plus/notepad-plus-plus",
-      "homepage": "https://notepad-plus-plus.org",
-      "winget_id": "Notepad++.Notepad++",
-      "tags": ["editor", "texto", "ligero"],
-      "open_source": true
+      "id": "artcraft",
+      "title": "ArtCraft",
+      "description": "Suite creativa para diseño, composición y generación de imágenes y vídeo con inteligencia artificial.",
+      "items": [
+        {
+          "id": "artcraft-app",
+          "name": "ArtCraft",
+          "description": "IDE para crear imágenes y vídeo con IA: composición 2D, escenas 3D y elección de modelos.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.ArtCraft",
+          "open_source": true
+        }
+      ]
     },
     {
-      "id": "firefox",
-      "name": "Mozilla Firefox",
-      "description": "Navegador web centrado en la privacidad, rápido, personalizable y de código abierto.",
-      "category": "Internet",
-      "repo_url": "https://github.com/mozilla/gecko-dev",
-      "homepage": "https://www.mozilla.org/firefox/",
-      "winget_id": "Mozilla.Firefox",
-      "tags": ["navegador", "privacidad", "web"],
-      "open_source": true
+      "id": "navegador",
+      "title": "Navegador",
+      "description": "Tu navegador principal centrado en la privacidad y de código abierto.",
+      "items": [
+        {
+          "id": "firefox",
+          "name": "Mozilla Firefox",
+          "description": "Navegador web rápido, personalizable y enfocado en proteger tu privacidad.",
+          "repo_url": "https://github.com/mozilla/gecko-dev",
+          "homepage": "https://www.mozilla.org/firefox/",
+          "winget_id": "Mozilla.Firefox",
+          "open_source": true
+        }
+      ]
     },
     {
-      "id": "vlc",
-      "name": "VLC Media Player",
-      "description": "Reproductor multimedia versátil capaz de abrir prácticamente cualquier formato de audio o vídeo.",
-      "category": "Multimedia",
-      "repo_url": "https://github.com/videolan/vlc",
-      "homepage": "https://www.videolan.org/vlc/",
-      "winget_id": "VideoLAN.VLC",
-      "tags": ["video", "audio", "reproductor"],
-      "open_source": true
-    },
-    {
-      "id": "obs-studio",
-      "name": "OBS Studio",
-      "description": "Software libre para grabación de pantalla y transmisión en directo de alto rendimiento.",
-      "category": "Multimedia",
-      "repo_url": "https://github.com/obsproject/obs-studio",
-      "homepage": "https://obsproject.com",
-      "winget_id": "OBSProject.OBSStudio",
-      "tags": ["grabacion", "streaming", "video"],
-      "open_source": true
+      "id": "utilidades",
+      "title": "Multimedia y utilidades",
+      "description": "Aplicaciones esenciales del día a día para reproducción de vídeo, grabación de pantalla y edición rápida de texto.",
+      "items": [
+        {
+          "id": "vlc",
+          "name": "VLC Media Player",
+          "description": "Reproductor multimedia versátil capaz de abrir prácticamente cualquier formato de audio o vídeo.",
+          "repo_url": "https://github.com/videolan/vlc",
+          "homepage": "https://www.videolan.org/vlc/",
+          "winget_id": "VideoLAN.VLC",
+          "open_source": true
+        },
+        {
+          "id": "obs-studio",
+          "name": "OBS Studio",
+          "description": "Software libre para grabación de pantalla y transmisión en directo de alto rendimiento.",
+          "repo_url": "https://github.com/obsproject/obs-studio",
+          "homepage": "https://obsproject.com",
+          "winget_id": "OBSProject.OBSStudio",
+          "open_source": true
+        },
+        {
+          "id": "notepadpp",
+          "name": "Notepad++",
+          "description": "Editor de texto y código fuente rápido para Windows con resaltado de sintaxis y plugins.",
+          "repo_url": "https://github.com/notepad-plus-plus/notepad-plus-plus",
+          "homepage": "https://notepad-plus-plus.org",
+          "winget_id": "Notepad++.Notepad++",
+          "open_source": true
+        }
+      ]
     }
   ]
 }

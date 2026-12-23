@@ -1,73 +1,68 @@
 # SetUpper
 
-Catálogo de escritorio en **Rust** para Windows que reúne los repositorios y paquetes de los programas que sueles instalar tras formatear el sistema operativo.
+Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.1.0)
+## Características (v0.2.0)
 
-- **Interfaz nativa con GPU** construida con **GPUI** (`gpui-kit 1.1`), estilo oscuro sobrio y moderno, iconos **Lucide** y animaciones fluidas de entrada/detalle.
-- **Catálogo editable** almacenado en `%APPDATA%\SetUpper\catalog.json` (se crea automáticamente al primer inicio).
-- **Recarga en caliente** con `notify`: al editar y guardar `catalog.json`, la lista se actualiza al instante.
-- **Instalación silenciosa con `winget`**: individual o por lotes (cola secuencial en segundo plano), sin abrir consolas.
-- **Solo repositorio**: si una aplicación aún no tiene paquete en `winget` (por ejemplo, RustyFiles), el botón queda marcado como *Solo repositorio* para abrir su repo directamente.
-- **Integración nativa con Windows** mediante `windows-rs` (`ShellExecuteW`) para abrir enlaces y el archivo de catálogo.
-- **Actualizaciones automáticas** mediante **Velopack** conectadas a los releases de este repositorio.
+- **Flujo guiado paso a paso (timeline)** sin barra lateral ni distracciones: cada paso muestra su descripción, progreso y botones de instalación directa.
+- **Logo e icono propio** incrustado en la interfaz, el ejecutable y el instalador de Velopack.
+- **Detección automática de GPU** con DXGI (`windows-rs`): muestra el driver oficial correspondiente a tu tarjeta (NVIDIA o AMD; ambos si no se detecta).
+- **Detección de programas ya instalados** mediante `winget export` en segundo plano.
+- **Instalación silenciosa con `winget`**: individual, por paso (*Instalar paso*) o completa (*Instalar todo*) en cola secuencial sin consolas.
+- **Botón *Descargar*** para elementos sin paquete oficial en `winget` (como NVIDIA App, AMD Adrenalin o RustyFiles).
+- **Interfaz responsiva y animada** construida con **GPUI** (`gpui-kit 1.1`), iconos **Lucide** y animaciones nativas de entrada, despliegue, progreso y pulso del paso actual.
+- **Catálogo editable con migración automática** en `%APPDATA%\SetUpper\catalog.json` y recarga en caliente con `notify`.
+- **Actualizaciones automáticas** mediante **Velopack** desde GitHub Releases.
 
-## Cómo personalizar tu catálogo
+## Formato del catálogo (`catalog.json` v2)
 
-Abre el archivo pulsando **Abrir catálogo** en la barra lateral (o navega a `%APPDATA%\SetUpper\catalog.json`). Cada entrada sigue este formato:
+Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo v1, SetUpper lo respalda automáticamente en `catalog.v1.bak.json` y actualiza al formato v2.
 
 ```json
 {
-  "version": 1,
-  "programs": [
+  "version": 2,
+  "steps": [
     {
-      "id": "mi-programa",
-      "name": "Mi Programa",
-      "description": "Breve descripción del programa.",
-      "category": "Utilidades",
-      "repo_url": "https://github.com/usuario/mi-programa",
-      "homepage": "https://mi-programa.example",
-      "winget_id": "Autor.MiPrograma",
-      "tags": ["cli", "productividad"],
-      "open_source": true
+      "id": "mi-paso",
+      "title": "Nombre del paso",
+      "description": "Qué incluye este paso y para qué sirve.",
+      "items": [
+        {
+          "id": "mi-app",
+          "name": "Mi App",
+          "description": "Breve descripción del programa.",
+          "repo_url": "https://github.com/autor/mi-app",
+          "homepage": "https://mi-app.example",
+          "winget_id": "Autor.MiApp",
+          "download_url": null,
+          "gpu_vendor": null,
+          "open_source": true
+        }
+      ]
     }
   ]
 }
 ```
 
-- `winget_id`: opcional (`null` si solo quieres tener el repositorio a mano).
-- `homepage`: opcional (`null` si no aplica).
-- Categorías con icono asignado: `Desarrollo`, `Utilidades`, `Archivos`, `Multimedia`, `Internet`, `Sistema` (cualquier otra usa el icono genérico de paquete).
-- Si el JSON contiene algún error de sintaxis, SetUpper no se cierra: muestra un aviso y carga temporalmente el catálogo por defecto.
+- `winget_id`: si es `null`, la acción principal pasa a ser **Descargar** y abre `download_url` (o `homepage` / `repo_url`).
+- `gpu_vendor`: opcional (`"nvidia"` o `"amd"`); oculta el item si tu GPU es del otro fabricante.
+- `open_source`: muestra el badge *Open source* cuando es `true`.
 
-## Compilación en local
-
-Requisitos: Rust (toolchain MSVC), `.NET SDK` (solo para empaquetar con `vpk`) y `winget` en Windows.
+## Compilación y empaquetado
 
 ```powershell
-# Desarrollo
+# Regenerar assets/logo.ico y assets/logo-256.png desde assets/logo.svg
+cargo run --example gen_icon
+
+# Tests y desarrollo
+cargo test
 cargo run
 
-# Tests unitarios
-cargo test
-
-# Release
+# Release y paquete Velopack (win-x64)
 cargo build --release
-```
-
-## Flujo de versiones y publicación
-
-1. Actualizar `version` en `Cargo.toml`.
-2. Documentar los cambios en `CHANGELOG.md`.
-3. Hacer commit y crear el tag `vX.Y.Z`.
-4. Empaquetar y subir con Velopack:
-
-```powershell
-dotnet tool install -g vpk
-vpk pack --packId SetUpper --packVersion X.Y.Z --packDir target\release --mainExe setupper.exe --packTitle SetUpper --outputDir Releases
-git tag vX.Y.Z
-git push origin main vX.Y.Z
-vpk upload github --repoUrl https://github.com/ixyren/SetUpper --publish --releaseName "SetUpper vX.Y.Z" --tag vX.Y.Z --token (gh auth token) --outputDir Releases
+New-Item -ItemType Directory -Force target\pack-stage | Out-Null
+Copy-Item target\release\setupper.exe target\pack-stage\setupper.exe
+vpk pack --packId SetUpper --packVersion 0.2.0 --packDir target\pack-stage --mainExe setupper.exe --packTitle SetUpper --runtime win-x64 --icon assets\logo.ico --outputDir Releases
 ```
 
 ## Licencia

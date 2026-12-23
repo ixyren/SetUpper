@@ -5,40 +5,55 @@ pub struct Palette;
 
 impl Palette {
     pub fn bg() -> Hsla {
-        rgb(0x0c0f14).into()
+        rgb(0x0b0e14).into()
     }
-    pub fn sidebar() -> Hsla {
-        rgb(0x10141b).into()
+    pub fn header() -> Hsla {
+        rgb(0x0e1219).into()
     }
     pub fn surface() -> Hsla {
-        rgb(0x151a23).into()
+        rgb(0x131822).into()
+    }
+    pub fn surface_current() -> Hsla {
+        rgb(0x171e2b).into()
     }
     pub fn surface_hover() -> Hsla {
-        rgb(0x1b222d).into()
+        rgb(0x1c2433).into()
     }
-    pub fn surface_elevated() -> Hsla {
-        rgb(0x181e28).into()
+    pub fn row_bg() -> Hsla {
+        rgb(0x0f141d).into()
+    }
+    pub fn row_hover() -> Hsla {
+        rgb(0x171f2e).into()
     }
     pub fn border() -> Hsla {
-        rgb(0x252d3a).into()
+        rgb(0x232b39).into()
     }
     pub fn border_hover() -> Hsla {
-        rgb(0x3a4860).into()
+        rgb(0x36435a).into()
     }
     pub fn border_accent() -> Hsla {
         rgb(0x3b82f6).into()
     }
+    pub fn border_success() -> Hsla {
+        hsla(0.39, 0.71, 0.45, 0.45)
+    }
+    pub fn rail_line() -> Hsla {
+        rgb(0x252e3e).into()
+    }
     pub fn text() -> Hsla {
-        rgb(0xe8edf5).into()
+        rgb(0xeaf0f8).into()
     }
     pub fn text_muted() -> Hsla {
-        rgb(0x8c98ab).into()
+        rgb(0x94a0b3).into()
     }
     pub fn text_subtle() -> Hsla {
-        rgb(0x637083).into()
+        rgb(0x647185).into()
     }
     pub fn accent() -> Hsla {
         rgb(0x3b82f6).into()
+    }
+    pub fn accent_purple() -> Hsla {
+        rgb(0x7c3aed).into()
     }
     pub fn accent_soft() -> Hsla {
         hsla(0.60, 0.90, 0.60, 0.14)
@@ -62,39 +77,42 @@ impl Palette {
         hsla(0.0, 0.84, 0.60, 0.14)
     }
     pub fn chip_bg() -> Hsla {
-        rgb(0x1e2531).into()
+        rgb(0x1d2533).into()
     }
 }
 
-/// Asigna un icono Lucide a cada categoría conocida.
-pub fn category_icon(category: &str) -> IconName {
-    match category.trim().to_lowercase().as_str() {
-        "desarrollo" | "dev" | "programación" => IconName::Code,
-        "utilidades" | "herramientas" => IconName::Wrench,
-        "archivos" | "ficheros" => IconName::Folder,
-        "multimedia" | "audio" | "video" | "vídeo" => IconName::Play,
-        "internet" | "web" | "navegadores" => IconName::Globe,
-        "sistema" | "terminal" => IconName::Cpu,
-        "configuración" | "ajustes" => IconName::Settings,
+/// Icono Lucide asociado a cada paso del asistente.
+pub fn step_icon(step_id: &str) -> IconName {
+    match step_id.trim().to_ascii_lowercase().as_str() {
+        "vcredist" => IconName::Package,
+        "directx" => IconName::Gamepad2,
+        "gpu" => IconName::Cpu,
+        "antigravity" => IconName::Code,
+        "rustyfiles" => IconName::Folder,
+        "artcraft" => IconName::Palette,
+        "navegador" => IconName::Globe,
+        "utilidades" => IconName::Wrench,
         _ => IconName::Package,
     }
 }
 
-/// Color de acento sutil para el icono de cada categoría.
-pub fn category_tint(category: &str) -> Hsla {
-    match category.trim().to_lowercase().as_str() {
-        "desarrollo" | "dev" | "programación" => rgb(0x60a5fa).into(),
-        "utilidades" | "herramientas" => rgb(0xfbbf24).into(),
-        "archivos" | "ficheros" => rgb(0x34d399).into(),
-        "multimedia" | "audio" | "video" | "vídeo" => rgb(0xf472b6).into(),
-        "internet" | "web" | "navegadores" => rgb(0x38bdf8).into(),
-        "sistema" | "terminal" => rgb(0xa78bfa).into(),
+/// Acento cromático sutil para cada paso.
+pub fn step_tint(step_id: &str) -> Hsla {
+    match step_id.trim().to_ascii_lowercase().as_str() {
+        "vcredist" => rgb(0x60a5fa).into(),
+        "directx" => rgb(0x818cf8).into(),
+        "gpu" => rgb(0x34d399).into(),
+        "antigravity" => rgb(0xa78bfa).into(),
+        "rustyfiles" => rgb(0xfbbf24).into(),
+        "artcraft" => rgb(0xf472b6).into(),
+        "navegador" => rgb(0x38bdf8).into(),
+        "utilidades" => rgb(0xfb923c).into(),
         _ => rgb(0x94a3b8).into(),
     }
 }
 
-pub fn category_tint_soft(category: &str) -> Hsla {
-    let mut c = category_tint(category);
+pub fn step_tint_soft(step_id: &str) -> Hsla {
+    let mut c = step_tint(step_id);
     c.a = 0.14;
     c
 }

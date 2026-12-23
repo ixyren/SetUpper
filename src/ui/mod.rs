@@ -1,7 +1,6 @@
 mod app;
-mod card;
-mod detail;
-mod sidebar;
+mod header;
+mod step;
 mod theme;
 
 pub use app::SetUpperApp;

@@ -1,70 +1,64 @@
 use super::{
-    card::render_program_card,
-    detail::render_detail_panel,
-    sidebar::{SidebarProps, render_sidebar},
+    header::{HeaderProps, render_header},
+    step::{StepViewProps, render_step},
     theme::Palette,
 };
 use crate::catalog::{self, Catalog};
+use crate::gpu::{self, GpuVendor};
+use crate::installed;
 use crate::installer::{self, InstallOutcome, InstallStatus};
 use crate::updater::{self, AvailableUpdate};
 use crate::watcher::CatalogWatcher;
 use crate::winshell;
 use gpui_kit::{
-    AppContext, Context, Entity, FontWeight, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window,
+    Context, Image, ImageFormat, IntoElement, ParentElement, Render, Styled, Window,
     assets::IconName,
-    component::{
-        Disableable, Icon, WindowExt,
-        button::{Button, ButtonVariants},
-        input::{Input, InputEvent, InputState},
-        notification::Notification,
-        scroll::ScrollableElement,
-    },
+    component::{Icon, WindowExt, notification::Notification, scroll::ScrollableElement},
     div,
     prelude::FluentBuilder,
     px,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
+const LOGO_SVG: &[u8] = include_bytes!("../../assets/logo.svg");
+
 pub struct SetUpperApp {
+    logo: Arc<Image>,
     catalog: Catalog,
     catalog_path: PathBuf,
     catalog_warning: Option<String>,
-    selected_category: Option<String>,
-    search_input: Entity<InputState>,
-    search_query: String,
-    selected_ids: HashSet<String>,
+    gpu: GpuVendor,
     statuses: HashMap<String, InstallStatus>,
     install_queue: VecDeque<String>,
     installing_active: bool,
-    detail_program_id: Option<String>,
+    expanded: HashSet<String>,
+    expand_epochs: HashMap<String, u64>,
     anim_epoch: u64,
+    progress_from: f32,
+    progress_to: f32,
+    progress_epoch: u64,
     available_update: Option<AvailableUpdate>,
     updating: bool,
+    pending_toasts: Vec<(bool, String, String)>,
     _watcher: Option<CatalogWatcher>,
-    _subscriptions: Vec<Subscription>,
+}
+
+struct StepMetrics {
+    installed: usize,
+    installable: usize,
+    pending: usize,
+    is_download_only: bool,
+    is_completed: bool,
 }
 
 impl SetUpperApp {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let logo = Arc::new(Image::from_bytes(ImageFormat::Svg, LOGO_SVG.to_vec()));
         let loaded = catalog::load_catalog();
-        let search_input = cx.new(|cx| InputState::new(window, cx));
-        search_input.update(cx, |state, cx| {
-            state.set_placeholder("Buscar programa, etiqueta o winget ID...", window, cx);
-        });
-
-        let sub = cx.subscribe(&search_input, |this, state, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                let value = state.read(cx).value().to_string();
-                if value != this.search_query {
-                    this.search_query = value;
-                    this.anim_epoch = this.anim_epoch.wrapping_add(1);
-                    cx.notify();
-                }
-            }
-        });
+        let gpu = gpu::detect_gpu();
 
         let watcher = match CatalogWatcher::watch(&loaded.path) {
             Ok(w) => Some(w),
@@ -74,32 +68,171 @@ impl SetUpperApp {
             }
         };
 
-        let app = Self {
+        let mut app = Self {
+            logo,
             catalog: loaded.catalog,
             catalog_path: loaded.path,
             catalog_warning: loaded.warning,
-            selected_category: None,
-            search_input,
-            search_query: String::new(),
-            selected_ids: HashSet::new(),
+            gpu,
             statuses: HashMap::new(),
             install_queue: VecDeque::new(),
             installing_active: false,
-            detail_program_id: None,
+            expanded: HashSet::new(),
+            expand_epochs: HashMap::new(),
             anim_epoch: 1,
+            progress_from: 0.0,
+            progress_to: 0.0,
+            progress_epoch: 1,
             available_update: None,
             updating: false,
+            pending_toasts: Vec::new(),
             _watcher: watcher,
-            _subscriptions: vec![sub],
         };
 
-        if let Some(warn) = app.catalog_warning.clone() {
-            window.push_notification(Notification::warning(warn).title("Aviso de catálogo"), cx);
+        if let Some(first) = app.first_incomplete_step_id() {
+            app.expanded.insert(first);
         }
 
+        if let Some(warn) = app.catalog_warning.clone() {
+            app.pending_toasts
+                .push((false, "Catálogo".to_string(), warn));
+        }
+
+        let _ = window;
+        app.spawn_installed_scan(cx);
         app.spawn_watcher_poll(cx);
         app.spawn_update_check(cx);
         app
+    }
+
+    fn step_metrics(&self, step_index: usize) -> StepMetrics {
+        let step = &self.catalog.steps[step_index];
+        let visible = Catalog::visible_items(step, self.gpu);
+        let installable_items: Vec<_> = visible.iter().filter(|it| it.is_installable()).collect();
+        let installable = installable_items.len();
+        let is_download_only = installable == 0;
+        let installed = installable_items
+            .iter()
+            .filter(|it| matches!(self.statuses.get(&it.id), Some(InstallStatus::Installed)))
+            .count();
+        let pending = installable_items
+            .iter()
+            .filter(|it| {
+                !matches!(
+                    self.statuses.get(&it.id),
+                    Some(
+                        InstallStatus::Installed
+                            | InstallStatus::Installing
+                            | InstallStatus::Queued
+                    )
+                )
+            })
+            .count();
+        let is_completed = !is_download_only && installed == installable;
+        StepMetrics {
+            installed,
+            installable,
+            pending,
+            is_download_only,
+            is_completed,
+        }
+    }
+
+    fn progress_counts(&self) -> (usize, usize) {
+        let mut completed = 0usize;
+        let mut total = 0usize;
+        for idx in 0..self.catalog.steps.len() {
+            let m = self.step_metrics(idx);
+            if !m.is_download_only {
+                total += 1;
+                if m.is_completed {
+                    completed += 1;
+                }
+            }
+        }
+        (completed, total)
+    }
+
+    fn update_progress_animation(&mut self) {
+        let (completed, total) = self.progress_counts();
+        let next = if total == 0 {
+            0.0
+        } else {
+            completed as f32 / total as f32
+        };
+        if (next - self.progress_to).abs() > f32::EPSILON {
+            self.progress_from = self.progress_to;
+            self.progress_to = next;
+            self.progress_epoch = self.progress_epoch.wrapping_add(1);
+        }
+    }
+
+    fn first_incomplete_step_id(&self) -> Option<String> {
+        for (idx, step) in self.catalog.steps.iter().enumerate() {
+            let m = self.step_metrics(idx);
+            if !m.is_download_only && !m.is_completed {
+                return Some(step.id.clone());
+            }
+        }
+        self.catalog.steps.first().map(|s| s.id.clone())
+    }
+
+    fn step_id_for_item(&self, item_id: &str) -> Option<(usize, String)> {
+        self.catalog.steps.iter().enumerate().find_map(|(idx, s)| {
+            s.items
+                .iter()
+                .any(|it| it.id == item_id)
+                .then(|| (idx, s.id.clone()))
+        })
+    }
+
+    fn spawn_installed_scan(&self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let found = cx
+                .background_executor()
+                .spawn(async { installed::detect_installed_winget_ids() })
+                .await;
+            if found.is_empty() {
+                return;
+            }
+            let _ = this.update(cx, |app, cx| {
+                let mut changed = false;
+                for step in &app.catalog.steps {
+                    for item in &step.items {
+                        if let Some(wid) = item.winget_id.as_deref()
+                            && found.contains(&wid.to_ascii_lowercase())
+                            && !matches!(
+                                app.statuses.get(&item.id),
+                                Some(
+                                    InstallStatus::Installing
+                                        | InstallStatus::Queued
+                                        | InstallStatus::Installed
+                                )
+                            )
+                        {
+                            app.statuses.insert(item.id.clone(), InstallStatus::Installed);
+                            changed = true;
+                        }
+                    }
+                }
+                if changed {
+                    app.update_progress_animation();
+                    // Si el primer paso abierto ya quedó completo, avanzar al siguiente pendiente
+                    if app.expanded.len() == 1
+                        && let Some(only) = app.expanded.iter().next().cloned()
+                        && let Some(idx) = app.catalog.steps.iter().position(|s| s.id == only)
+                        && app.step_metrics(idx).is_completed
+                    {
+                        app.expanded.remove(&only);
+                        if let Some(next) = app.first_incomplete_step_id() {
+                            app.expanded.insert(next);
+                        }
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     fn spawn_watcher_poll(&self, cx: &mut Context<Self>) {
@@ -154,43 +287,26 @@ impl SetUpperApp {
         self.catalog_path = loaded.path;
         self.catalog_warning = loaded.warning;
         self.anim_epoch = self.anim_epoch.wrapping_add(1);
-        // Limpiar selección de IDs que ya no existan
-        let valid: HashSet<&str> = self.catalog.programs.iter().map(|p| p.id.as_str()).collect();
-        self.selected_ids.retain(|id| valid.contains(id.as_str()));
-        if let Some(det) = &self.detail_program_id
-            && !valid.contains(det.as_str())
+
+        let valid_steps: HashSet<&str> = self.catalog.steps.iter().map(|s| s.id.as_str()).collect();
+        self.expanded.retain(|id| valid_steps.contains(id.as_str()));
+        if self.expanded.is_empty()
+            && let Some(first) = self.first_incomplete_step_id()
         {
-            self.detail_program_id = None;
+            self.expanded.insert(first);
         }
+
+        self.update_progress_animation();
+        self.spawn_installed_scan(cx);
         cx.notify();
     }
 
-    fn select_category(&mut self, cat: Option<String>, cx: &mut Context<Self>) {
-        if self.selected_category != cat {
-            self.selected_category = cat;
-            self.anim_epoch = self.anim_epoch.wrapping_add(1);
-            cx.notify();
+    fn toggle_expand(&mut self, step_id: String, cx: &mut Context<Self>) {
+        if !self.expanded.remove(&step_id) {
+            self.expanded.insert(step_id.clone());
+            let entry = self.expand_epochs.entry(step_id).or_insert(0);
+            *entry = entry.wrapping_add(1);
         }
-    }
-
-    fn toggle_select(&mut self, id: String, cx: &mut Context<Self>) {
-        if !self.selected_ids.remove(&id) {
-            self.selected_ids.insert(id);
-        }
-        cx.notify();
-    }
-
-    fn open_detail(&mut self, id: String, cx: &mut Context<Self>) {
-        if self.detail_program_id.as_deref() == Some(id.as_str()) {
-            self.detail_program_id = None;
-        } else {
-            self.detail_program_id = Some(id);
-        }
-        cx.notify();
-    }
-
-    fn close_detail(&mut self, cx: &mut Context<Self>) {
-        self.detail_program_id = None;
         cx.notify();
     }
 
@@ -210,29 +326,70 @@ impl SetUpperApp {
         self.reload_catalog_internal(cx);
     }
 
-    fn enqueue_install(&mut self, id: String, cx: &mut Context<Self>) {
-        let Some(prog) = self.catalog.programs.iter().find(|p| p.id == id) else {
+    fn enqueue_item(&mut self, item_id: String, cx: &mut Context<Self>) {
+        let Some(item) = self.catalog.find_item(&item_id) else {
             return;
         };
-        if prog.winget_id.is_none() {
+        if !item.is_installable() {
             return;
         }
         if matches!(
-            self.statuses.get(&id),
+            self.statuses.get(&item_id),
             Some(InstallStatus::Installing | InstallStatus::Queued)
         ) {
             return;
         }
-        self.statuses.insert(id.clone(), InstallStatus::Queued);
-        self.install_queue.push_back(id);
+        self.statuses.insert(item_id.clone(), InstallStatus::Queued);
+        self.install_queue.push_back(item_id);
         self.process_next_install(cx);
         cx.notify();
     }
 
-    fn install_selected(&mut self, cx: &mut Context<Self>) {
-        let ids: Vec<String> = self.selected_ids.drain().collect();
+    fn install_step(&mut self, step_id: String, cx: &mut Context<Self>) {
+        let Some(step) = self.catalog.steps.iter().find(|s| s.id == step_id) else {
+            return;
+        };
+        let ids: Vec<String> = Catalog::visible_items(step, self.gpu)
+            .into_iter()
+            .filter(|it| {
+                it.is_installable()
+                    && !matches!(
+                        self.statuses.get(&it.id),
+                        Some(
+                            InstallStatus::Installed
+                                | InstallStatus::Installing
+                                | InstallStatus::Queued
+                        )
+                    )
+            })
+            .map(|it| it.id.clone())
+            .collect();
         for id in ids {
-            self.enqueue_install(id, cx);
+            self.enqueue_item(id, cx);
+        }
+    }
+
+    fn install_all(&mut self, cx: &mut Context<Self>) {
+        let ids: Vec<String> = self
+            .catalog
+            .steps
+            .iter()
+            .flat_map(|step| Catalog::visible_items(step, self.gpu))
+            .filter(|it| {
+                it.is_installable()
+                    && !matches!(
+                        self.statuses.get(&it.id),
+                        Some(
+                            InstallStatus::Installed
+                                | InstallStatus::Installing
+                                | InstallStatus::Queued
+                        )
+                    )
+            })
+            .map(|it| it.id.clone())
+            .collect();
+        for id in ids {
+            self.enqueue_item(id, cx);
         }
     }
 
@@ -243,16 +400,15 @@ impl SetUpperApp {
         let Some(next_id) = self.install_queue.pop_front() else {
             return;
         };
-        let Some(winget_id) = self
-            .catalog
-            .programs
-            .iter()
-            .find(|p| p.id == next_id)
-            .and_then(|p| p.winget_id.clone())
-        else {
+        let Some(item) = self.catalog.find_item(&next_id) else {
             self.process_next_install(cx);
             return;
         };
+        let Some(winget_id) = item.winget_id.clone() else {
+            self.process_next_install(cx);
+            return;
+        };
+        let item_name = item.name.clone();
 
         self.installing_active = true;
         self.statuses
@@ -266,12 +422,38 @@ impl SetUpperApp {
                 .await;
 
             let _ = this.update(cx, |app, cx| {
+                let mut err_toast: Option<String> = None;
+                let succeeded = matches!(outcome, InstallOutcome::Success);
                 let status = match outcome {
                     InstallOutcome::Success => InstallStatus::Installed,
-                    InstallOutcome::Failed(msg) => InstallStatus::Failed(msg),
+                    InstallOutcome::Failed(msg) => {
+                        err_toast = Some(format!("{item_name}: {msg}"));
+                        InstallStatus::Failed(msg)
+                    }
                 };
-                app.statuses.insert(next_id, status);
+                app.statuses.insert(next_id.clone(), status);
                 app.installing_active = false;
+                app.update_progress_animation();
+
+                if succeeded
+                    && let Some((step_idx, step_id)) = app.step_id_for_item(&next_id)
+                    && app.step_metrics(step_idx).is_completed
+                {
+                    app.expanded.remove(&step_id);
+                    if let Some(next_step) = app.first_incomplete_step_id()
+                        && app.expanded.insert(next_step.clone())
+                    {
+                        let e = app.expand_epochs.entry(next_step).or_insert(0);
+                        *e = e.wrapping_add(1);
+                    }
+                }
+
+                if let Some(err) = err_toast {
+                    log::warn!("Fallo de instalación: {err}");
+                    app.pending_toasts
+                        .push((true, "Error de instalación".to_string(), err));
+                }
+
                 app.process_next_install(cx);
                 cx.notify();
             });
@@ -307,267 +489,184 @@ impl SetUpperApp {
 }
 
 impl Render for SetUpperApp {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let categories = self.catalog.category_counts();
-        let total_count = self.catalog.programs.len();
-        let filtered = self
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !self.pending_toasts.is_empty() {
+            let toasts = std::mem::take(&mut self.pending_toasts);
+            window.defer(cx, move |window, cx| {
+                for (is_error, title, msg) in toasts {
+                    let note = if is_error {
+                        Notification::error(msg).title(title)
+                    } else {
+                        Notification::warning(msg).title(title)
+                    };
+                    window.push_notification(note, cx);
+                }
+            });
+        }
+
+        let compact = window.viewport_size().width < px(760.0);
+        let pad_x = if compact { px(12.0) } else { px(24.0) };
+
+        let (completed_steps, total_steps) = self.progress_counts();
+        let current_step_id = self
             .catalog
-            .filter(self.selected_category.as_deref(), &self.search_query);
-        let result_count = filtered.len();
-        let selected_count = self.selected_ids.len();
-
-        let header_title = self
-            .selected_category
-            .clone()
-            .unwrap_or_else(|| "Todos los programas".to_string());
-
-        let cards: Vec<_> = filtered
+            .steps
             .iter()
             .enumerate()
-            .map(|(idx, prog)| {
-                let status = self
-                    .statuses
-                    .get(&prog.id)
-                    .cloned()
-                    .unwrap_or(InstallStatus::Idle);
-                let is_sel = self.selected_ids.contains(&prog.id);
-                let is_det = self.detail_program_id.as_deref() == Some(prog.id.as_str());
-                render_program_card(
-                    prog,
-                    idx,
-                    self.anim_epoch,
-                    is_sel,
-                    &status,
-                    is_det,
-                    cx,
-                    Self::toggle_select,
-                    Self::open_detail,
-                    Self::open_url,
-                    Self::enqueue_install,
-                )
+            .find(|(idx, _)| {
+                let m = self.step_metrics(*idx);
+                !m.is_download_only && !m.is_completed
             })
-            .collect();
+            .map(|(_, s)| s.id.clone());
 
-        let detail_panel = self.detail_program_id.as_ref().and_then(|id| {
-            self.catalog.programs.iter().find(|p| &p.id == id).map(|p| {
-                let status = self
-                    .statuses
-                    .get(&p.id)
-                    .cloned()
-                    .unwrap_or(InstallStatus::Idle);
-                render_detail_panel(
-                    p,
-                    &status,
-                    cx,
-                    Self::close_detail,
-                    Self::open_url,
-                    Self::enqueue_install,
-                )
-            })
-        });
+        let pending_installs: usize = (0..self.catalog.steps.len())
+            .map(|idx| self.step_metrics(idx).pending)
+            .sum();
 
-        let sidebar = render_sidebar(
-            SidebarProps {
-                categories: &categories,
-                total_count,
-                selected_category: self.selected_category.as_deref(),
+        let header = render_header(
+            HeaderProps {
+                logo: self.logo.clone(),
+                compact,
+                completed_steps,
+                total_steps,
+                progress_from: self.progress_from,
+                progress_to: self.progress_to,
+                progress_epoch: self.progress_epoch,
+                pending_installs,
                 update: self.available_update.as_ref(),
                 updating: self.updating,
             },
             cx,
-            Self::select_category,
             Self::open_catalog_file,
             Self::reload_catalog_action,
+            Self::install_all,
             Self::apply_update,
         );
 
-        let installed_count = self
-            .statuses
-            .values()
-            .filter(|s| matches!(s, InstallStatus::Installed))
-            .count();
+        let steps_len = self.catalog.steps.len();
+        let mut step_elements = Vec::with_capacity(steps_len);
+        for idx in 0..steps_len {
+            let m = self.step_metrics(idx);
+            let step = &self.catalog.steps[idx];
+            let visible_items = Catalog::visible_items(step, self.gpu);
+            let is_current = current_step_id.as_deref() == Some(step.id.as_str());
+            let is_expanded = self.expanded.contains(&step.id);
+            let expand_epoch = self.expand_epochs.get(&step.id).copied().unwrap_or(0);
+
+            step_elements.push(render_step(
+                StepViewProps {
+                    step,
+                    visible_items: &visible_items,
+                    index: idx,
+                    is_last: idx + 1 == steps_len,
+                    is_current,
+                    is_completed: m.is_completed,
+                    is_download_only: m.is_download_only,
+                    is_expanded,
+                    installed_count: m.installed,
+                    installable_count: m.installable,
+                    pending_in_step: m.pending,
+                    compact,
+                    gpu: self.gpu,
+                    anim_epoch: self.anim_epoch,
+                    expand_epoch,
+                    statuses: &self.statuses,
+                },
+                cx,
+                Self::toggle_expand,
+                Self::install_step,
+                Self::enqueue_item,
+                Self::open_url,
+            ));
+        }
+
         let queue_len = self.install_queue.len() + usize::from(self.installing_active);
+        let gpu_label = match self.gpu {
+            GpuVendor::Unknown => "GPU no detectada".to_string(),
+            v => format!("GPU: {}", v.label()),
+        };
 
         div()
             .size_full()
             .bg(Palette::bg())
             .text_color(Palette::text())
             .flex()
-            .flex_row()
+            .flex_col()
             .overflow_hidden()
-            .child(sidebar)
-            // Área principal
+            .child(header)
             .child(
                 div()
                     .flex_1()
-                    .h_full()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    // Cabecera superior
+                    .min_h_0()
+                    .overflow_y_scrollbar()
                     .child(
                         div()
-                            .px_6()
-                            .py_4()
-                            .border_b_1()
-                            .border_color(Palette::border())
+                            .w_full()
+                            .max_w(px(980.0))
+                            .mx_auto()
+                            .px(pad_x)
+                            .py_6()
                             .flex()
-                            .items_center()
-                            .justify_between()
-                            .gap_4()
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap_0p5()
-                                    .min_w_0()
-                                    .child(
-                                        div()
-                                            .text_xl()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(Palette::text())
-                                            .child(header_title),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_xs()
-                                            .text_color(Palette::text_subtle())
-                                            .child(format!(
-                                                "{result_count} {}",
-                                                if result_count == 1 {
-                                                    "programa"
-                                                } else {
-                                                    "programas"
-                                                }
-                                            )),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_2p5()
-                                    .child(
-                                        div().w(px(280.0)).child(
-                                            Input::new(&self.search_input)
-                                                .prefix(
-                                                    Icon::new(IconName::Search)
-                                                        .text_color(Palette::text_subtle()),
-                                                )
-                                                .cleanable(true),
-                                        ),
-                                    )
-                                    .child(
-                                        Button::new("btn-install-selected")
-                                            .primary()
-                                            .label(if selected_count > 0 {
-                                                format!("Instalar ({selected_count})")
-                                            } else {
-                                                "Instalar seleccionados".to_string()
-                                            })
-                                            .icon(IconName::Download)
-                                            .disabled(selected_count == 0)
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.install_selected(cx);
-                                            })),
-                                    ),
-                            ),
-                    )
-                    // Banner de aviso si catalog.json tuvo errores
-                    .when_some(self.catalog_warning.clone(), |this, warn| {
-                        this.child(
-                            div()
-                                .mx_6()
-                                .mt_4()
-                                .px_3p5()
-                                .py_2p5()
-                                .rounded_lg()
-                                .bg(Palette::warning_soft())
-                                .border_1()
-                                .border_color(Palette::warning())
-                                .flex()
-                                .items_center()
-                                .gap_2()
-                                .text_xs()
-                                .text_color(Palette::warning())
-                                .child(
-                                    Icon::new(IconName::TriangleAlert)
-                                        .text_color(Palette::warning()),
+                            .flex_col()
+                            .when_some(self.catalog_warning.clone(), |this, warn| {
+                                this.child(
+                                    div()
+                                        .mb_5()
+                                        .px_3p5()
+                                        .py_2p5()
+                                        .rounded_lg()
+                                        .bg(Palette::warning_soft())
+                                        .border_1()
+                                        .border_color(Palette::warning())
+                                        .flex()
+                                        .items_center()
+                                        .gap_2()
+                                        .text_xs()
+                                        .text_color(Palette::warning())
+                                        .child(
+                                            Icon::new(IconName::TriangleAlert)
+                                                .text_color(Palette::warning()),
+                                        )
+                                        .child(warn),
                                 )
-                                .child(warn),
-                        )
-                    })
-                    // Cuadrícula de tarjetas con scroll
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scrollbar()
-                            .p_6()
-                            .child(if cards.is_empty() {
-                                div()
-                                    .w_full()
-                                    .py_16()
-                                    .flex()
-                                    .flex_col()
-                                    .items_center()
-                                    .justify_center()
-                                    .gap_2()
-                                    .child(
-                                        Icon::new(IconName::Search)
-                                            .text_color(Palette::text_subtle()),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_sm()
-                                            .text_color(Palette::text_muted())
-                                            .child("No hay programas que coincidan con el filtro."),
-                                    )
-                            } else {
-                                div().flex().flex_wrap().gap_4().children(cards)
-                            }),
-                    )
-                    // Barra de estado inferior
-                    .child(
-                        div()
-                            .h(px(30.0))
-                            .px_6()
-                            .border_t_1()
-                            .border_color(Palette::border())
-                            .bg(Palette::sidebar())
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .text_xs()
-                            .text_color(Palette::text_subtle())
-                            .child(
-                                div()
-                                    .truncate()
-                                    .child(format!("Catálogo: {}", self.catalog_path.display())),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_4()
-                                    .when(queue_len > 0, |d| {
-                                        d.child(
-                                            div()
-                                                .text_color(Palette::accent())
-                                                .child(format!("En progreso: {queue_len}")),
-                                        )
-                                    })
-                                    .when(installed_count > 0, |d| {
-                                        d.child(
-                                            div()
-                                                .text_color(Palette::success())
-                                                .child(format!("Instalados: {installed_count}")),
-                                        )
-                                    }),
-                            ),
+                            })
+                            .children(step_elements),
                     ),
             )
-            // Panel lateral de detalle animado
-            .when_some(detail_panel, |this, panel| this.child(panel))
+            // Barra de estado mínima
+            .child(
+                div()
+                    .h(px(30.0))
+                    .px(pad_x)
+                    .border_t_1()
+                    .border_color(Palette::border())
+                    .bg(Palette::header())
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_4()
+                    .text_xs()
+                    .text_color(Palette::text_subtle())
+                    .child(
+                        div()
+                            .truncate()
+                            .child(format!("Catálogo: {}", self.catalog_path.display())),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_4()
+                            .flex_shrink_0()
+                            .when(!compact, |this| this.child(gpu_label))
+                            .when(queue_len > 0, |this| {
+                                this.child(
+                                    div()
+                                        .text_color(Palette::accent())
+                                        .child(format!("En cola: {queue_len}")),
+                                )
+                            }),
+                    ),
+            )
     }
 }

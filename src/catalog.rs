@@ -1,9 +1,11 @@
+use crate::gpu::GpuVendor;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub const CATALOG_VERSION: u32 = 2;
 pub const DEFAULT_CATALOG_JSON: &str = include_str!("../assets/catalog.default.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -11,52 +13,47 @@ pub struct Catalog {
     #[serde(default = "default_version")]
     pub version: u32,
     #[serde(default)]
-    pub programs: Vec<Program>,
+    pub steps: Vec<Step>,
 }
 
 fn default_version() -> u32 {
-    1
+    CATALOG_VERSION
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct Program {
+pub struct Step {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    #[serde(default)]
+    pub items: Vec<Item>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Item {
     pub id: String,
     pub name: String,
     pub description: String,
-    pub category: String,
-    pub repo_url: String,
+    #[serde(default)]
+    pub repo_url: Option<String>,
     #[serde(default)]
     pub homepage: Option<String>,
     #[serde(default)]
     pub winget_id: Option<String>,
     #[serde(default)]
-    pub tags: Vec<String>,
-    #[serde(default = "default_true")]
+    pub download_url: Option<String>,
+    #[serde(default)]
+    pub gpu_vendor: Option<String>,
+    #[serde(default)]
     pub open_source: bool,
 }
 
-fn default_true() -> bool {
-    true
-}
-
-impl Program {
-    /// Devuelve `true` si el programa coincide con la consulta de búsqueda (insensible a mayúsculas).
-    pub fn matches_query(&self, query: &str) -> bool {
-        let q = query.trim().to_lowercase();
-        if q.is_empty() {
-            return true;
-        }
-        self.name.to_lowercase().contains(&q)
-            || self.description.to_lowercase().contains(&q)
-            || self.category.to_lowercase().contains(&q)
-            || self.tags.iter().any(|t| t.to_lowercase().contains(&q))
-            || self
-                .winget_id
-                .as_deref()
-                .map(|w| w.to_lowercase().contains(&q))
-                .unwrap_or(false)
+impl Item {
+    pub fn is_installable(&self) -> bool {
+        self.winget_id.is_some()
     }
 
+    #[allow(dead_code)]
     pub fn install_command(&self) -> Option<String> {
         self.winget_id.as_deref().map(|id| {
             format!(
@@ -64,35 +61,55 @@ impl Program {
             )
         })
     }
+
+    /// Devuelve el enlace principal para descargar o abrir el proyecto:
+    /// `download_url` → `homepage` → `repo_url`.
+    pub fn primary_link(&self) -> Option<&str> {
+        self.download_url
+            .as_deref()
+            .or(self.homepage.as_deref())
+            .or(self.repo_url.as_deref())
+    }
+
+    pub fn matches_gpu(&self, gpu: GpuVendor) -> bool {
+        let Some(vendor) = self.gpu_vendor.as_deref() else {
+            return true;
+        };
+        match gpu {
+            GpuVendor::Nvidia => vendor.eq_ignore_ascii_case("nvidia"),
+            GpuVendor::Amd => vendor.eq_ignore_ascii_case("amd"),
+            GpuVendor::Intel | GpuVendor::Unknown => true,
+        }
+    }
+
+    pub fn is_detected_gpu(&self, gpu: GpuVendor) -> bool {
+        let Some(vendor) = self.gpu_vendor.as_deref() else {
+            return false;
+        };
+        matches!(
+            (gpu, vendor.to_ascii_lowercase().as_str()),
+            (GpuVendor::Nvidia, "nvidia") | (GpuVendor::Amd, "amd")
+        )
+    }
 }
 
 impl Catalog {
     pub fn default_catalog() -> Catalog {
         serde_json::from_str(DEFAULT_CATALOG_JSON)
-            .expect("assets/catalog.default.json debe ser JSON válido")
+            .expect("assets/catalog.default.json debe ser JSON válido v2")
     }
 
-    /// Devuelve los programas filtrados por categoría (None = todos) y búsqueda.
-    pub fn filter(&self, category: Option<&str>, query: &str) -> Vec<&Program> {
-        self.programs
+    /// Devuelve los items visibles de un paso filtrando por fabricante de GPU.
+    /// Si la GPU es `Unknown` o `Intel`, muestra todos los items.
+    pub fn visible_items(step: &Step, gpu: GpuVendor) -> Vec<&Item> {
+        step.items.iter().filter(|it| it.matches_gpu(gpu)).collect()
+    }
+
+    pub fn find_item(&self, id: &str) -> Option<&Item> {
+        self.steps
             .iter()
-            .filter(|p| {
-                let cat_ok = match category {
-                    Some(c) => p.category.eq_ignore_ascii_case(c),
-                    None => true,
-                };
-                cat_ok && p.matches_query(query)
-            })
-            .collect()
-    }
-
-    /// Cuenta programas por categoría, ordenados alfabéticamente.
-    pub fn category_counts(&self) -> Vec<(String, usize)> {
-        let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-        for p in &self.programs {
-            *counts.entry(p.category.clone()).or_insert(0) += 1;
-        }
-        counts.into_iter().collect()
+            .flat_map(|s| s.items.iter())
+            .find(|it| it.id == id)
     }
 }
 
@@ -100,7 +117,7 @@ impl Catalog {
 pub struct LoadedCatalog {
     pub catalog: Catalog,
     pub path: PathBuf,
-    /// Si el archivo de usuario era inválido, contiene el mensaje de aviso para mostrar en la UI.
+    /// Aviso informativo o de error para mostrar en la UI.
     pub warning: Option<String>,
 }
 
@@ -111,7 +128,7 @@ pub fn catalog_file_path() -> Result<PathBuf> {
     Ok(base.join("SetUpper").join("catalog.json"))
 }
 
-/// Crea el archivo por defecto si no existe y devuelve la ruta.
+/// Crea el archivo por defecto si no existe.
 pub fn ensure_catalog_file(path: &Path) -> Result<()> {
     if !path.exists() {
         if let Some(parent) = path.parent() {
@@ -120,14 +137,28 @@ pub fn ensure_catalog_file(path: &Path) -> Result<()> {
         }
         fs::write(path, DEFAULT_CATALOG_JSON)
             .with_context(|| format!("No se pudo escribir {}", path.display()))?;
-        log::info!("Catálogo inicial creado en {}", path.display());
+        log::info!("Catálogo inicial v2 creado en {}", path.display());
     }
     Ok(())
 }
 
+/// Determina si un JSON de catálogo pertenece a un formato anterior (v1 con `programs` o `version < 2`).
+pub fn needs_migration(value: &Value) -> bool {
+    let Some(obj) = value.as_object() else {
+        return false;
+    };
+    if obj.contains_key("programs") {
+        return true;
+    }
+    if let Some(ver) = obj.get("version").and_then(Value::as_u64) {
+        return ver < CATALOG_VERSION as u64;
+    }
+    false
+}
+
 /// Carga el catálogo desde `%APPDATA%\SetUpper\catalog.json`.
-/// Si no existe, se crea desde el catálogo por defecto.
-/// Si es inválido, devuelve el catálogo por defecto junto con un aviso.
+/// Si es v1, respalda en `catalog.v1.bak.json` y actualiza al formato por pasos v2.
+/// Si es v2 inválido, devuelve el catálogo por defecto con aviso sin sobrescribir el archivo.
 pub fn load_catalog() -> LoadedCatalog {
     let path = match catalog_file_path() {
         Ok(p) => p,
@@ -150,14 +181,74 @@ pub fn load_catalog() -> LoadedCatalog {
         };
     }
 
-    match read_catalog_from_path(&path) {
+    let raw = match fs::read_to_string(&path) {
+        Ok(r) => r,
+        Err(e) => {
+            log::warn!("Error al leer {}: {e}", path.display());
+            return LoadedCatalog {
+                catalog: Catalog::default_catalog(),
+                path,
+                warning: Some(format!("No se pudo leer catalog.json ({e}).")),
+            };
+        }
+    };
+
+    let value: Value = match serde_json::from_str(&raw) {
+        Ok(v) => v,
+        Err(e) => {
+            log::warn!("Catálogo inválido en {}: {e}", path.display());
+            return LoadedCatalog {
+                catalog: Catalog::default_catalog(),
+                path,
+                warning: Some(format!(
+                    "catalog.json contiene errores ({e}). Mostrando catálogo por defecto."
+                )),
+            };
+        }
+    };
+
+    if needs_migration(&value) {
+        let backup_path = path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join("catalog.v1.bak.json");
+        let _ = fs::remove_file(&backup_path);
+        match fs::rename(&path, &backup_path).and_then(|_| fs::write(&path, DEFAULT_CATALOG_JSON)) {
+            Ok(()) => {
+                log::info!(
+                    "Catálogo migrado de v1 a v2; copia guardada en {}",
+                    backup_path.display()
+                );
+                return LoadedCatalog {
+                    catalog: Catalog::default_catalog(),
+                    path,
+                    warning: Some(
+                        "Se actualizó el catálogo al formato por pasos; tu catálogo anterior se guardó en catalog.v1.bak.json."
+                            .to_string(),
+                    ),
+                };
+            }
+            Err(e) => {
+                log::error!("Error migrando catálogo v1 → v2: {e}");
+                return LoadedCatalog {
+                    catalog: Catalog::default_catalog(),
+                    path,
+                    warning: Some(format!(
+                        "No se pudo migrar el catálogo antiguo ({e}). Mostrando catálogo por defecto."
+                    )),
+                };
+            }
+        }
+    }
+
+    match serde_json::from_value::<Catalog>(value) {
         Ok(catalog) => LoadedCatalog {
             catalog,
             path,
             warning: None,
         },
         Err(e) => {
-            log::warn!("Catálogo inválido en {}: {e:#}", path.display());
+            log::warn!("Catálogo v2 inválido en {}: {e}", path.display());
             LoadedCatalog {
                 catalog: Catalog::default_catalog(),
                 path,
@@ -169,66 +260,116 @@ pub fn load_catalog() -> LoadedCatalog {
     }
 }
 
-pub fn read_catalog_from_path(path: &Path) -> Result<Catalog> {
-    let raw = fs::read_to_string(path)
-        .with_context(|| format!("Error al leer {}", path.display()))?;
-    let catalog: Catalog =
-        serde_json::from_str(&raw).with_context(|| "Formato JSON inválido".to_string())?;
-    Ok(catalog)
-}
-
-#[allow(dead_code)]
-pub fn save_catalog_to_path(path: &Path, catalog: &Catalog) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let json = serde_json::to_string_pretty(catalog)?;
-    fs::write(path, json)?;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn default_catalog_parses_and_has_entries() {
+    fn default_catalog_has_eight_ordered_steps_and_all_vcredist() {
         let cat = Catalog::default_catalog();
-        assert_eq!(cat.version, 1);
-        assert!(cat.programs.len() >= 10);
-        assert!(cat.programs.iter().any(|p| p.id == "rustyfiles"));
-        assert!(cat.programs.iter().any(|p| p.winget_id.as_deref() == Some("Git.Git")));
+        assert_eq!(cat.version, 2);
+
+        let ids: Vec<&str> = cat.steps.iter().map(|s| s.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec![
+                "vcredist",
+                "directx",
+                "gpu",
+                "antigravity",
+                "rustyfiles",
+                "artcraft",
+                "navegador",
+                "utilidades"
+            ]
+        );
+
+        let vc = cat.steps.iter().find(|s| s.id == "vcredist").unwrap();
+        assert_eq!(vc.items.len(), 12);
+        let expected_vc = [
+            "Microsoft.VCRedist.2005.x86",
+            "Microsoft.VCRedist.2005.x64",
+            "Microsoft.VCRedist.2008.x86",
+            "Microsoft.VCRedist.2008.x64",
+            "Microsoft.VCRedist.2010.x86",
+            "Microsoft.VCRedist.2010.x64",
+            "Microsoft.VCRedist.2012.x86",
+            "Microsoft.VCRedist.2012.x64",
+            "Microsoft.VCRedist.2013.x86",
+            "Microsoft.VCRedist.2013.x64",
+            "Microsoft.VCRedist.2015+.x86",
+            "Microsoft.VCRedist.2015+.x64",
+        ];
+        for id in expected_vc {
+            assert!(
+                vc.items.iter().any(|i| i.winget_id.as_deref() == Some(id)),
+                "Falta {id}"
+            );
+        }
     }
 
     #[test]
-    fn filter_by_category_and_query_is_case_insensitive() {
+    fn removed_programs_are_absent_from_default() {
         let cat = Catalog::default_catalog();
-        let all = cat.filter(None, "");
-        assert_eq!(all.len(), cat.programs.len());
+        let forbidden = [
+            "Microsoft.PowerToys",
+            "7zip.7zip",
+            "Rustlang.Rustup",
+            "Microsoft.VisualStudioCode",
+            "Microsoft.WindowsTerminal",
+        ];
+        for step in &cat.steps {
+            for item in &step.items {
+                if let Some(wid) = item.winget_id.as_deref() {
+                    assert!(
+                        !forbidden.contains(&wid),
+                        "El programa eliminado {wid} no debe estar en el catálogo"
+                    );
+                }
+            }
+        }
+    }
 
-        let by_tag = cat.filter(None, "RUST");
-        assert!(by_tag.iter().any(|p| p.id == "rustup"));
-        assert!(by_tag.iter().any(|p| p.id == "rustyfiles"));
+    #[test]
+    fn gpu_filtering_works_for_nvidia_and_unknown() {
+        let cat = Catalog::default_catalog();
+        let gpu_step = cat.steps.iter().find(|s| s.id == "gpu").unwrap();
 
-        let by_cat = cat.filter(Some("archivos"), "");
-        assert!(by_cat.iter().all(|p| p.category == "Archivos"));
-        assert!(by_cat.iter().any(|p| p.id == "7zip"));
+        let nvidia = Catalog::visible_items(gpu_step, GpuVendor::Nvidia);
+        assert_eq!(nvidia.len(), 1);
+        assert_eq!(nvidia[0].id, "nvidia-app");
 
-        let combined = cat.filter(Some("Multimedia"), "streaming");
-        assert_eq!(combined.len(), 1);
-        assert_eq!(combined[0].id, "obs-studio");
+        let amd = Catalog::visible_items(gpu_step, GpuVendor::Amd);
+        assert_eq!(amd.len(), 1);
+        assert_eq!(amd[0].id, "amd-adrenalin");
 
-        let none = cat.filter(None, "no_existe_esta_app_xyz");
-        assert!(none.is_empty());
+        let unknown = Catalog::visible_items(gpu_step, GpuVendor::Unknown);
+        assert_eq!(unknown.len(), 2);
+    }
+
+    #[test]
+    fn migration_detects_v1_format() {
+        let v1: Value = serde_json::from_str(r#"{"version": 1, "programs": []}"#).unwrap();
+        assert!(needs_migration(&v1));
+
+        let v1_no_ver: Value = serde_json::from_str(r#"{"programs": []}"#).unwrap();
+        assert!(needs_migration(&v1_no_ver));
+
+        let v2: Value = serde_json::from_str(r#"{"version": 2, "steps": []}"#).unwrap();
+        assert!(!needs_migration(&v2));
     }
 
     #[test]
     fn install_command_only_when_winget_id_present() {
         let cat = Catalog::default_catalog();
-        let git = cat.programs.iter().find(|p| p.id == "git").unwrap();
+        let git = cat.find_item("git").unwrap();
         assert!(git.install_command().unwrap().contains("Git.Git"));
 
-        let rf = cat.programs.iter().find(|p| p.id == "rustyfiles").unwrap();
+        let rf = cat.find_item("rustyfiles-app").unwrap();
         assert!(rf.install_command().is_none());
+        assert_eq!(
+            rf.primary_link(),
+            Some("https://github.com/gelenmedya/rustyfiles/releases/latest")
+        );
     }
 }
