@@ -1,0 +1,6 @@
+/target
+/Releases
+/*.nupkg
+*.log
+.DS_Store
+Thumbs.db

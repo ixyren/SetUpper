@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "programs": [
+    {
+      "id": "git",
+      "name": "Git",
+      "description": "Sistema de control de versiones distribuido, rápido y estándar para cualquier proyecto.",
+      "category": "Desarrollo",
+      "repo_url": "https://github.com/git-for-windows/git",
+      "homepage": "https://git-scm.com",
+      "winget_id": "Git.Git",
+      "tags": ["cli", "vcs", "scm"],
+      "open_source": true
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "description": "Editor de código ligero y extensible con soporte integrado de depuración, Git y extensiones.",
+      "category": "Desarrollo",
+      "repo_url": "https://github.com/microsoft/vscode",
+      "homepage": "https://code.visualstudio.com",
+      "winget_id": "Microsoft.VisualStudioCode",
+      "tags": ["editor", "ide", "extensiones"],
+      "open_source": true
+    },
+    {
+      "id": "rustup",
+      "name": "Rustup",
+      "description": "Instalador oficial de la toolchain de Rust (rustc, cargo, clippy y rustfmt).",
+      "category": "Desarrollo",
+      "repo_url": "https://github.com/rust-lang/rustup",
+      "homepage": "https://rustup.rs",
+      "winget_id": "Rustlang.Rustup",
+      "tags": ["rust", "compilador", "cli"],
+      "open_source": true
+    },
+    {
+      "id": "windows-terminal",
+      "name": "Windows Terminal",
+      "description": "Terminal moderna con pestañas, paneles divididos, GPU acelerada y soporte para PowerShell/WSL.",
+      "category": "Sistema",
+      "repo_url": "https://github.com/microsoft/terminal",
+      "homepage": "https://aka.ms/terminal",
+      "winget_id": "Microsoft.WindowsTerminal",
+      "tags": ["terminal", "shell", "powershell"],
+      "open_source": true
+    },
+    {
+      "id": "powertoys",
+      "name": "PowerToys",
+      "description": "Conjunto de utilidades de Microsoft para mejorar la productividad: FancyZones, PowerToys Run y más.",
+      "category": "Utilidades",
+      "repo_url": "https://github.com/microsoft/PowerToys",
+      "homepage": "https://learn.microsoft.com/windows/powertoys",
+      "winget_id": "Microsoft.PowerToys",
+      "tags": ["productividad", "ventanas", "launcher"],
+      "open_source": true
+    },
+    {
+      "id": "7zip",
+      "name": "7-Zip",
+      "description": "Compresor y descompresor de archivos rápido con alta tasa de compresión y soporte 7z, ZIP, RAR.",
+      "category": "Archivos",
+      "repo_url": "https://github.com/ip7z/7zip",
+      "homepage": "https://www.7-zip.org",
+      "winget_id": "7zip.7zip",
+      "tags": ["compresion", "zip", "archivos"],
+      "open_source": true
+    },
+    {
+      "id": "rustyfiles",
+      "name": "RustyFiles",
+      "description": "Explorador de archivos rápido y acelerado por GPU escrito en Rust con doble panel, pestañas y vista previa.",
+      "category": "Archivos",
+      "repo_url": "https://github.com/gelenmedya/rustyfiles",
+      "homepage": "https://github.com/gelenmedya/rustyfiles",
+      "winget_id": null,
+      "tags": ["rust", "explorador", "archivos"],
+      "open_source": true
+    },
+    {
+      "id": "notepadpp",
+      "name": "Notepad++",
+      "description": "Editor de texto y código fuente rápido para Windows con resaltado de sintaxis y plugins.",
+      "category": "Utilidades",
+      "repo_url": "https://github.com/notepad-plus-plus/notepad-plus-plus",
+      "homepage": "https://notepad-plus-plus.org",
+      "winget_id": "Notepad++.Notepad++",
+      "tags": ["editor", "texto", "ligero"],
+      "open_source": true
+    },
+    {
+      "id": "firefox",
+      "name": "Mozilla Firefox",
+      "description": "Navegador web centrado en la privacidad, rápido, personalizable y de código abierto.",
+      "category": "Internet",
+      "repo_url": "https://github.com/mozilla/gecko-dev",
+      "homepage": "https://www.mozilla.org/firefox/",
+      "winget_id": "Mozilla.Firefox",
+      "tags": ["navegador", "privacidad", "web"],
+      "open_source": true
+    },
+    {
+      "id": "vlc",
+      "name": "VLC Media Player",
+      "description": "Reproductor multimedia versátil capaz de abrir prácticamente cualquier formato de audio o vídeo.",
+      "category": "Multimedia",
+      "repo_url": "https://github.com/videolan/vlc",
+      "homepage": "https://www.videolan.org/vlc/",
+      "winget_id": "VideoLAN.VLC",
+      "tags": ["video", "audio", "reproductor"],
+      "open_source": true
+    },
+    {
+      "id": "obs-studio",
+      "name": "OBS Studio",
+      "description": "Software libre para grabación de pantalla y transmisión en directo de alto rendimiento.",
+      "category": "Multimedia",
+      "repo_url": "https://github.com/obsproject/obs-studio",
+      "homepage": "https://obsproject.com",
+      "winget_id": "OBSProject.OBSStudio",
+      "tags": ["grabacion", "streaming", "video"],
+      "open_source": true
+    }
+  ]
+}
