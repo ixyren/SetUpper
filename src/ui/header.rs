@@ -7,8 +7,9 @@ use gpui_kit::{
     component::{
         Disableable,
         button::{Button, ButtonVariants},
+        spinner::Spinner,
     },
-    div, ease_out_quint, img, linear_color_stop, linear_gradient,
+    div, ease_in_out, ease_out_quint, img, linear_color_stop, linear_gradient,
     prelude::FluentBuilder,
     px, relative,
 };
@@ -18,6 +19,7 @@ use std::time::Duration;
 pub struct HeaderProps<'a> {
     pub logo: Arc<Image>,
     pub compact: bool,
+    pub scanning: bool,
     pub completed_steps: usize,
     pub total_steps: usize,
     pub progress_from: f32,
@@ -41,22 +43,55 @@ pub fn render_header<V: 'static>(
     let to = props.progress_to.clamp(0.0, 1.0);
     let anim_id = SharedString::from(format!("progress-{}", props.progress_epoch));
 
-    let progress_fill = div()
-        .h_full()
-        .rounded_full()
-        .bg(linear_gradient(
-            90.0,
-            linear_color_stop(Palette::accent(), 0.0),
-            linear_color_stop(Palette::accent_purple(), 1.0),
-        ))
-        .with_animation(
-            anim_id,
-            Animation::new(Duration::from_millis(450)).with_easing(ease_out_quint()),
-            move |el, delta| {
-                let pct = (from + (to - from) * delta).clamp(0.0, 1.0);
-                el.w(relative(pct))
-            },
-        );
+    let progress_bar_inner = if props.scanning {
+        div()
+            .relative()
+            .w_full()
+            .h_full()
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .h_full()
+                    .w(relative(0.32))
+                    .rounded_full()
+                    .bg(linear_gradient(
+                        90.0,
+                        linear_color_stop(Palette::accent(), 0.0),
+                        linear_color_stop(Palette::accent_purple(), 1.0),
+                    ))
+                    .with_animation(
+                        "scan-indeterminate",
+                        Animation::new(Duration::from_millis(1200))
+                            .repeat()
+                            .with_easing(ease_in_out),
+                        |el, delta| {
+                            // Desliza suavemente de izquierda (-32%) a derecha (100%)
+                            let left = -0.32 + delta * 1.32;
+                            el.left(relative(left))
+                        },
+                    ),
+            )
+            .into_any_element()
+    } else {
+        div()
+            .h_full()
+            .rounded_full()
+            .bg(linear_gradient(
+                90.0,
+                linear_color_stop(Palette::accent(), 0.0),
+                linear_color_stop(Palette::accent_purple(), 1.0),
+            ))
+            .with_animation(
+                anim_id,
+                Animation::new(Duration::from_millis(450)).with_easing(ease_out_quint()),
+                move |el, delta| {
+                    let pct = (from + (to - from) * delta).clamp(0.0, 1.0);
+                    el.w(relative(pct))
+                },
+            )
+            .into_any_element()
+    };
 
     let update_button = props.update.map(|upd| {
         let label = if props.compact {
@@ -177,7 +212,7 @@ pub fn render_header<V: 'static>(
                                 ),
                         ),
                 )
-                // Fila de progreso
+                // Fila de progreso / análisis del sistema
                 .child(
                     div()
                         .flex()
@@ -188,19 +223,42 @@ pub fn render_header<V: 'static>(
                                 .flex()
                                 .items_center()
                                 .justify_between()
+                                .gap_2()
                                 .text_xs()
-                                .child(
+                                .child(if props.scanning {
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap_2()
+                                        .px_2()
+                                        .py_0p5()
+                                        .rounded_full()
+                                        .bg(Palette::accent_soft())
+                                        .text_color(Palette::accent())
+                                        .child(Spinner::new().color(Palette::accent()))
+                                        .child(if props.compact {
+                                            "Analizando sistema..."
+                                        } else {
+                                            "Analizando el sistema para detectar programas instalados..."
+                                        })
+                                        .into_any_element()
+                                } else {
                                     div()
                                         .text_color(Palette::text_muted())
                                         .child(format!(
                                             "{} de {} pasos completados",
                                             props.completed_steps, props.total_steps
-                                        )),
-                                )
+                                        ))
+                                        .into_any_element()
+                                })
                                 .child(
                                     div()
                                         .text_color(Palette::text_subtle())
-                                        .child(format!("{}%", (to * 100.0).round() as u32)),
+                                        .child(if props.scanning {
+                                            "Escaneando".to_string()
+                                        } else {
+                                            format!("{}%", (to * 100.0).round() as u32)
+                                        }),
                                 ),
                         )
                         .child(
@@ -210,7 +268,7 @@ pub fn render_header<V: 'static>(
                                 .rounded_full()
                                 .bg(Palette::chip_bg())
                                 .overflow_hidden()
-                                .child(progress_fill),
+                                .child(progress_bar_inner),
                         ),
                 ),
         )

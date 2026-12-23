@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "steps": [
     {
       "id": "vcredist",
@@ -131,6 +131,9 @@
           "homepage": "https://www.nvidia.com/es-la/drivers/",
           "download_url": "https://www.nvidia.com/es-la/software/nvidia-app/",
           "gpu_vendor": "nvidia",
+          "detect_paths": [
+            "%PROGRAMFILES%\\NVIDIA Corporation\\NVIDIA app\\CEF\\NVIDIA App.exe"
+          ],
           "installer": {
             "kind": "nvidia_app",
             "page_url": "https://www.nvidia.com/en-us/software/nvidia-app/",
@@ -213,6 +216,9 @@
           "repo_url": "https://github.com/gelenmedya/rustyfiles",
           "homepage": "https://github.com/gelenmedya/rustyfiles",
           "download_url": "https://github.com/gelenmedya/rustyfiles/releases/latest",
+          "detect_paths": [
+            "%LOCALAPPDATA%\\rustyfiles\\current"
+          ],
           "installer": {
             "kind": "github_release",
             "repo": "gelenmedya/rustyfiles",
@@ -227,8 +233,8 @@
     },
     {
       "id": "artcraft",
-      "title": "ArtCraft",
-      "description": "Suite creativa para diseño, composición y generación de imágenes y vídeo con inteligencia artificial.",
+      "title": "Suite ArtCraft (programas individuales)",
+      "description": "Elige e instala únicamente las aplicaciones de ArtCraft que realmente uses. Cada programa se detecta e instala por separado.",
       "items": [
         {
           "id": "artcraft-app",
@@ -237,6 +243,201 @@
           "repo_url": "https://github.com/storytold/artcraft",
           "homepage": "https://getartcraft.com/",
           "winget_id": "ArtCraft.ArtCraft",
+          "detect_paths": ["%PROGRAMFILES%\\ArtCraft"],
+          "detect_display_name": "ArtCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-launcher",
+          "name": "ArtCraft Launcher",
+          "description": "Lanzador oficial para gestionar y actualizar las aplicaciones de la suite ArtCraft.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.CraftLauncher",
+          "detect_paths": [
+            "%LOCALAPPDATA%\\Programs\\ArtCraft Launcher",
+            "%PROGRAMFILES%\\ArtCraft Launcher"
+          ],
+          "detect_display_name": "ArtCraft Launcher",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-photocraft",
+          "name": "PhotoCraft",
+          "description": "Editor de imágenes y fotografía por capas.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.PhotoCraft",
+          "detect_paths": ["%PROGRAMFILES%\\PhotoCraft"],
+          "detect_display_name": "PhotoCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-vectorcraft",
+          "name": "VectorCraft",
+          "description": "Editor de gráficos vectoriales e ilustraciones.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.VectorCraft",
+          "detect_paths": ["%PROGRAMFILES%\\VectorCraft"],
+          "detect_display_name": "VectorCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-designcraft",
+          "name": "DesignCraft",
+          "description": "Maquetación y diseño editorial de páginas y publicaciones.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.DesignCraft",
+          "detect_paths": ["%PROGRAMFILES%\\DesignCraft"],
+          "detect_display_name": "DesignCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-filmcraft",
+          "name": "FilmCraft",
+          "description": "Editor de vídeo multipista para montaje y producción.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.FilmCraft",
+          "detect_paths": ["%PROGRAMFILES%\\FilmCraft"],
+          "detect_display_name": "FilmCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-effectcraft",
+          "name": "EffectCraft",
+          "description": "Composición visual, motion graphics y efectos especiales.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.EffectCraft",
+          "detect_paths": ["%PROGRAMFILES%\\EffectCraft"],
+          "detect_display_name": "EffectCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-lightcraft",
+          "name": "LightCraft",
+          "description": "Revelado digital, catalogación y etalonaje de fotografías.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.LightCraft",
+          "detect_paths": ["%PROGRAMFILES%\\LightCraft"],
+          "detect_display_name": "LightCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-soundcraft",
+          "name": "SoundCraft",
+          "description": "Edición, mezcla y producción de audio multipista.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.SoundCraft",
+          "detect_paths": ["%PROGRAMFILES%\\SoundCraft"],
+          "detect_display_name": "SoundCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-pdfcraft",
+          "name": "PdfCraft",
+          "description": "Lector, anotador y editor de documentos PDF.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.PdfCraft",
+          "detect_paths": ["%PROGRAMFILES%\\PdfCraft"],
+          "detect_display_name": "PdfCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-gridcraft",
+          "name": "GridCraft",
+          "description": "Hojas de cálculo, tablas y análisis de datos.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.GridCraft",
+          "detect_paths": ["%PROGRAMFILES%\\GridCraft"],
+          "detect_display_name": "GridCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-deckcraft",
+          "name": "DeckCraft",
+          "description": "Creación y diseño de presentaciones con diapositivas.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.DeckCraft",
+          "detect_paths": ["%PROGRAMFILES%\\DeckCraft"],
+          "detect_display_name": "DeckCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-wordcraft",
+          "name": "WordCraft",
+          "description": "Procesador de textos moderno para documentos y redacción.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.WordCraft",
+          "detect_paths": ["%PROGRAMFILES%\\WordCraft"],
+          "detect_display_name": "WordCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-figcraft",
+          "name": "FigCraft",
+          "description": "Diseño colaborativo de interfaces y prototipos UI/UX.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.FigCraft",
+          "detect_paths": [
+            "%PROGRAMFILES%\\FigCraft",
+            "%LOCALAPPDATA%\\Programs\\FigCraft"
+          ],
+          "detect_display_name": "FigCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-cadcraft",
+          "name": "CADCraft",
+          "description": "Diseño asistido por computadora y modelado técnico CAD.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.CadCraft",
+          "detect_paths": ["%PROGRAMFILES%\\CADCraft"],
+          "detect_display_name": "CADCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-materialcraft",
+          "name": "MaterialCraft",
+          "description": "Creación y ajuste de materiales PBR para escenas 3D.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.MaterialCraft",
+          "detect_paths": ["%PROGRAMFILES%\\MaterialCraft"],
+          "detect_display_name": "MaterialCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-texturecraft",
+          "name": "TextureCraft",
+          "description": "Pintura y generación de texturas para modelos 3D.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.TextureCraft",
+          "detect_paths": ["%PROGRAMFILES%\\TextureCraft"],
+          "detect_display_name": "TextureCraft",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-craftanything",
+          "name": "Craft Anything",
+          "description": "Utilidad de creación rápida dentro del ecosistema ArtCraft.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.CraftAnything",
+          "detect_paths": ["%PROGRAMFILES%\\Craft Anything"],
+          "detect_display_name": "Craft Anything",
           "open_source": true
         }
       ]

@@ -3,6 +3,16 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.2.2] - 2026-12-22
+
+### Añadido
+- Paso **Suite ArtCraft (programas individuales)** con sus 18 aplicaciones separadas (`ArtCraft`, `ArtCraft Launcher`, `PhotoCraft`, `VectorCraft`, `DesignCraft`, `FilmCraft`, `EffectCraft`, `LightCraft`, `SoundCraft`, `PdfCraft`, `GridCraft`, `DeckCraft`, `WordCraft`, `FigCraft`, `CADCraft`, `MaterialCraft`, `TextureCraft` y `Craft Anything`) para instalar solo las que uses.
+- Indicador y **barra de carga indeterminada animada** en la cabecera y barra de estado mientras SetUpper analiza el sistema al iniciar o recargar el catálogo.
+- Nuevos campos opcionales en el catálogo v4: `detect_paths` y `detect_display_name`.
+
+### Corregido
+- Detección de programas ya instalados mejorada: además de `winget export`, ahora comprueba rutas locales (`detect_paths` con expansión de `%LOCALAPPDATA%`, `%PROGRAMFILES%`, etc.) y las claves `Uninstall` del registro de Windows (`HKCU`, `HKLM` y `WOW6432Node`) evitando falsos positivos como *ArtCraft* vs *ArtCraft Launcher*.
+
 ## [0.2.1] - 2026-12-22
 
 ### Corregido

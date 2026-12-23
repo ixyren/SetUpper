@@ -1,8 +1,11 @@
+use crate::catalog::{Catalog, Item};
 use serde::Deserialize;
 use std::collections::HashSet;
 use std::fs;
 use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
 use std::process::Command;
+use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -84,27 +87,120 @@ pub fn detect_installed_winget_ids() -> HashSet<String> {
     ids
 }
 
-/// Detecta aplicaciones instaladas directamente (fuera de winget) devolviendo sus IDs de catálogo.
-pub fn detect_local_installed_item_ids() -> HashSet<String> {
-    let mut ids = HashSet::new();
-
-    if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
-        let rusty_dir = std::path::PathBuf::from(local_app_data)
-            .join("rustyfiles")
-            .join("current");
-        if rusty_dir.exists() {
-            ids.insert("rustyfiles-app".to_string());
+fn collect_display_names(root: &Key, sub_path: &str, out: &mut Vec<String>) {
+    let Ok(uninstall_key) = root.open(sub_path) else {
+        return;
+    };
+    let Ok(keys) = uninstall_key.keys() else {
+        return;
+    };
+    for name in keys {
+        if let Ok(entry) = uninstall_key.open(&name)
+            && let Ok(display) = entry.get_string("DisplayName")
+        {
+            let trimmed = display.trim().to_ascii_lowercase();
+            if !trimmed.is_empty() {
+                out.push(trimmed);
+            }
         }
     }
+}
 
-    let nvidia_app_exe =
-        std::path::Path::new(r"C:\Program Files\NVIDIA Corporation\NVIDIA app\CEF\NVIDIA App.exe");
-    if nvidia_app_exe.exists() {
-        ids.insert("nvidia-app".to_string());
+/// Lee los `DisplayName` de las claves `Uninstall` de Windows (HKCU, HKLM y WOW6432Node).
+pub fn detect_uninstall_display_names() -> Vec<String> {
+    let mut names = Vec::new();
+    collect_display_names(
+        CURRENT_USER,
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall",
+        &mut names,
+    );
+    collect_display_names(
+        LOCAL_MACHINE,
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall",
+        &mut names,
+    );
+    collect_display_names(
+        LOCAL_MACHINE,
+        r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+        &mut names,
+    );
+    log::info!(
+        "Entradas Uninstall en el registro de Windows leídas: {}",
+        names.len()
+    );
+    names
+}
+
+/// Expande variables de entorno habituales de rutas de instalación en Windows.
+pub fn expand_env_path(template: &str) -> PathBuf {
+    let mut out = template.to_string();
+    for var in ["LOCALAPPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "APPDATA"] {
+        let token = format!("%{var}%");
+        if out.to_ascii_uppercase().contains(&token)
+            && let Ok(val) = std::env::var(var)
+        {
+            out = replace_case_insensitive(&out, &token, &val);
+        }
     }
+    PathBuf::from(out)
+}
 
+fn replace_case_insensitive(input: &str, needle: &str, replacement: &str) -> String {
+    let input_upper = input.to_ascii_uppercase();
+    let needle_upper = needle.to_ascii_uppercase();
+    let mut result = String::with_capacity(input.len());
+    let mut start = 0;
+    while let Some(rel) = input_upper[start..].find(&needle_upper) {
+        let pos = start + rel;
+        result.push_str(&input[start..pos]);
+        result.push_str(replacement);
+        start = pos + needle.len();
+    }
+    result.push_str(&input[start..]);
+    result
+}
+
+/// Comprueba si un `DisplayName` coincide de forma exacta o con sufijo entre paréntesis
+/// (p. ej. `"designcraft"` coincide con `"designcraft (craft apps)"`, pero `"artcraft"` no coincide con `"artcraft launcher"`).
+pub fn display_name_matches(display_name: &str, target: &str) -> bool {
+    let name_lc = display_name.trim().to_ascii_lowercase();
+    let target_lc = target.trim().to_ascii_lowercase();
+    if target_lc.is_empty() {
+        return false;
+    }
+    name_lc == target_lc || name_lc.starts_with(&format!("{target_lc} ("))
+}
+
+/// Comprueba si un elemento del catálogo está instalado localmente por rutas en disco o registro `Uninstall`.
+pub fn match_local_item(item: &Item, uninstall_names: &[String]) -> bool {
+    if item
+        .detect_paths
+        .iter()
+        .any(|p| expand_env_path(p).exists())
+    {
+        return true;
+    }
+    if let Some(target) = item.detect_display_name.as_deref() {
+        return uninstall_names
+            .iter()
+            .any(|name| display_name_matches(name, target));
+    }
+    false
+}
+
+/// Detecta todos los IDs del catálogo instalados mediante rutas locales y el registro `Uninstall`.
+pub fn detect_local_installed_ids(catalog: &Catalog) -> HashSet<String> {
+    let uninstall_names = detect_uninstall_display_names();
+    let mut ids = HashSet::new();
+    for step in &catalog.steps {
+        for item in &step.items {
+            if match_local_item(item, &uninstall_names) {
+                ids.insert(item.id.clone());
+            }
+        }
+    }
     if !ids.is_empty() {
-        log::info!("Instalaciones locales detectadas: {:?}", ids);
+        log::info!("Instalaciones locales/registro detectadas: {:?}", ids);
     }
     ids
 }
@@ -135,5 +231,22 @@ mod tests {
     #[test]
     fn invalid_json_returns_empty() {
         assert!(parse_export("not json").is_empty());
+    }
+
+    #[test]
+    fn display_name_matching_avoids_launcher_false_positive() {
+        assert!(display_name_matches("DesignCraft (Craft Apps)", "DesignCraft"));
+        assert!(display_name_matches("PhotoCraft", "photocraft"));
+        assert!(display_name_matches("ArtCraft Launcher", "ArtCraft Launcher"));
+        assert!(!display_name_matches("ArtCraft Launcher", "ArtCraft"));
+        assert!(!display_name_matches("ArtCraft", "ArtCraft Launcher"));
+    }
+
+    #[test]
+    fn expand_env_path_replaces_known_variables() {
+        let expanded = expand_env_path(r"%PROGRAMFILES%\ArtCraft");
+        if let Ok(pf) = std::env::var("PROGRAMFILES") {
+            assert_eq!(expanded, PathBuf::from(format!(r"{pf}\ArtCraft")));
+        }
     }
 }

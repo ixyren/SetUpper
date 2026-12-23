@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const CATALOG_VERSION: u32 = 3;
+pub const CATALOG_VERSION: u32 = 4;
 pub const DEFAULT_CATALOG_JSON: &str = include_str!("../assets/catalog.default.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -47,6 +47,10 @@ pub struct Item {
     pub gpu_vendor: Option<String>,
     #[serde(default)]
     pub installer: Option<DirectInstaller>,
+    #[serde(default)]
+    pub detect_paths: Vec<String>,
+    #[serde(default)]
+    pub detect_display_name: Option<String>,
     #[serde(default)]
     pub open_source: bool,
 }
@@ -274,7 +278,7 @@ mod tests {
     #[test]
     fn default_catalog_has_eight_ordered_steps_and_all_vcredist() {
         let cat = Catalog::default_catalog();
-        assert_eq!(cat.version, 3);
+        assert_eq!(cat.version, 4);
 
         let ids: Vec<&str> = cat.steps.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(
@@ -366,7 +370,21 @@ mod tests {
         assert!(needs_migration(&v2));
 
         let v3: Value = serde_json::from_str(r#"{"version": 3, "steps": []}"#).unwrap();
-        assert!(!needs_migration(&v3));
+        assert!(needs_migration(&v3));
+
+        let v4: Value = serde_json::from_str(r#"{"version": 4, "steps": []}"#).unwrap();
+        assert!(!needs_migration(&v4));
+    }
+
+    #[test]
+    fn artcraft_step_lists_eighteen_individual_apps() {
+        let cat = Catalog::default_catalog();
+        let art = cat.steps.iter().find(|s| s.id == "artcraft").unwrap();
+        assert_eq!(art.items.len(), 18);
+        assert!(art.items.iter().any(|i| i.winget_id.as_deref() == Some("ArtCraft.ArtCraft")));
+        assert!(art.items.iter().any(|i| i.winget_id.as_deref() == Some("ArtCraft.PhotoCraft")));
+        assert!(art.items.iter().any(|i| i.winget_id.as_deref() == Some("ArtCraft.FigCraft")));
+        assert!(art.items.iter().any(|i| i.winget_id.as_deref() == Some("ArtCraft.CraftLauncher")));
     }
 
     #[test]

@@ -42,6 +42,7 @@ pub struct SetUpperApp {
     progress_epoch: u64,
     available_update: Option<AvailableUpdate>,
     updating: bool,
+    scanning: bool,
     pending_toasts: Vec<(bool, String, String)>,
     _watcher: Option<CatalogWatcher>,
 }
@@ -85,6 +86,7 @@ impl SetUpperApp {
             progress_epoch: 1,
             available_update: None,
             updating: false,
+            scanning: true,
             pending_toasts: Vec::new(),
             _watcher: watcher,
         };
@@ -186,20 +188,19 @@ impl SetUpperApp {
         })
     }
 
-    fn spawn_installed_scan(&self, cx: &mut Context<Self>) {
+    fn spawn_installed_scan(&mut self, cx: &mut Context<Self>) {
+        self.scanning = true;
+        let catalog_snapshot = self.catalog.clone();
         cx.spawn(async move |this, cx| {
             let (found_winget, found_local) = cx
                 .background_executor()
-                .spawn(async {
+                .spawn(async move {
                     (
                         installed::detect_installed_winget_ids(),
-                        installed::detect_local_installed_item_ids(),
+                        installed::detect_local_installed_ids(&catalog_snapshot),
                     )
                 })
                 .await;
-            if found_winget.is_empty() && found_local.is_empty() {
-                return;
-            }
             let _ = this.update(cx, |app, cx| {
                 let mut changed = false;
                 for step in &app.catalog.steps {
@@ -238,8 +239,9 @@ impl SetUpperApp {
                             app.expanded.insert(next);
                         }
                     }
-                    cx.notify();
                 }
+                app.scanning = false;
+                cx.notify();
             });
         })
         .detach();
@@ -566,6 +568,7 @@ impl Render for SetUpperApp {
             HeaderProps {
                 logo: self.logo.clone(),
                 compact,
+                scanning: self.scanning,
                 completed_steps,
                 total_steps,
                 progress_from: self.progress_from,
@@ -697,6 +700,13 @@ impl Render for SetUpperApp {
                             .items_center()
                             .gap_4()
                             .flex_shrink_0()
+                            .when(self.scanning, |this| {
+                                this.child(
+                                    div()
+                                        .text_color(Palette::accent())
+                                        .child("Analizando sistema..."),
+                                )
+                            })
                             .when(!compact, |this| this.child(gpu_label))
                             .when(queue_len > 0, |this| {
                                 this.child(
