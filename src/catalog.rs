@@ -52,10 +52,19 @@ pub struct Item {
     #[serde(default)]
     pub detect_display_name: Option<String>,
     #[serde(default)]
+    pub confirm_message: Option<String>,
+    #[serde(default)]
     pub open_source: bool,
 }
 
 impl Item {
+    pub fn needs_confirmation(&self) -> Option<&str> {
+        self.confirm_message
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    }
+
     pub fn is_installable(&self) -> bool {
         self.winget_id.is_some() || self.installer.is_some()
     }
@@ -417,6 +426,34 @@ mod tests {
 
         let amd = cat.find_item("amd-adrenalin").unwrap();
         assert!(!amd.is_installable());
+    }
+
+    #[test]
+    fn confirm_message_deserializes_optionally() {
+        let with_msg: Item = serde_json::from_str(
+            r#"{
+                "id": "demo",
+                "name": "Demo",
+                "description": "Prueba",
+                "confirm_message": "Revisa antes de instalar."
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(
+            with_msg.needs_confirmation(),
+            Some("Revisa antes de instalar.")
+        );
+
+        let without_msg: Item = serde_json::from_str(
+            r#"{
+                "id": "demo2",
+                "name": "Demo 2",
+                "description": "Prueba"
+            }"#,
+        )
+        .unwrap();
+        assert!(without_msg.confirm_message.is_none());
+        assert!(without_msg.needs_confirmation().is_none());
     }
 
     #[test]

@@ -3,6 +3,12 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.2.4] - 2026-12-22
+
+### Añadido
+- Nuevo campo opcional `confirm_message` en `catalog.json`: muestra un diálogo modal de advertencia con botones **Cancelar** y **Continuar e instalar** antes de iniciar la instalación del programa.
+- Los programas con `confirm_message` muestran un icono de advertencia en el botón **Instalar** y se omiten de las instalaciones por lotes (*Instalar paso* / *Instalar todo*) para garantizar la confirmación manual.
+
 ## [0.2.3] - 2026-12-22
 
 ### Añadido

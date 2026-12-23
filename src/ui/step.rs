@@ -4,7 +4,7 @@ use crate::gpu::GpuVendor;
 use crate::installer::InstallStatus;
 use gpui_kit::{
     Animation, AnimationExt, AnyElement, Context, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window,
     assets::IconName,
     component::{
         Disableable, Icon,
@@ -43,7 +43,7 @@ pub fn render_step<V: 'static>(
     cx: &mut Context<V>,
     on_toggle_expand: impl Fn(&mut V, String, &mut Context<V>) + 'static,
     on_install_step: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
-    on_install_item: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
+    on_install_item: impl Fn(&mut V, String, &mut Window, &mut Context<V>) + Copy + 'static,
     on_open_url: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let step_id = props.step.id.clone();
@@ -381,7 +381,7 @@ fn render_item_row<V: 'static>(
     compact: bool,
     gpu: GpuVendor,
     cx: &mut Context<V>,
-    on_install_item: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
+    on_install_item: impl Fn(&mut V, String, &mut Window, &mut Context<V>) + Copy + 'static,
     on_open_url: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let item_id = item.id.clone();
@@ -511,6 +511,7 @@ fn render_item_row<V: 'static>(
         )
         .when_some(error_hint, |this, e| this.child(e));
 
+    let has_confirm = item.needs_confirmation().is_some();
     let action_btn = if is_installable {
         let label = if matches!(status, InstallStatus::Installing) {
             "Instalando..."
@@ -521,20 +522,27 @@ fn render_item_row<V: 'static>(
         } else {
             "Instalar"
         };
-        Button::new(SharedString::from(format!("inst-{item_id}")))
+        let btn = Button::new(SharedString::from(format!("inst-{item_id}")))
             .primary()
             .label(label)
             .icon(if is_installed {
                 IconName::Check
+            } else if has_confirm {
+                IconName::TriangleAlert
             } else {
                 IconName::Download
             })
             .disabled(is_busy)
             .loading(matches!(status, InstallStatus::Installing))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                on_install_item(this, item_id.clone(), cx);
-            }))
-            .into_any_element()
+            .on_click(cx.listener(move |this, _, window, cx| {
+                on_install_item(this, item_id.clone(), window, cx);
+            }));
+        if has_confirm {
+            btn.tooltip("Requiere confirmación antes de instalar")
+                .into_any_element()
+        } else {
+            btn.into_any_element()
+        }
     } else if let Some(url) = primary_link {
         Button::new(SharedString::from(format!("dl-{item_id}")))
             .primary()

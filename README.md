@@ -41,6 +41,7 @@ Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\Set
           "installer": null,
           "detect_paths": ["%PROGRAMFILES%\\MiApp"],
           "detect_display_name": "Mi App",
+          "confirm_message": null,
           "open_source": true
         }
       ]
@@ -54,6 +55,7 @@ Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\Set
   - `{ "kind": "nvidia_app", "page_url": "...", "fallback_url": "...", "silent_args": ["/s"] }` (elevado con UAC).
   - `{ "kind": "github_release", "repo": "owner/repo", "asset_suffix": "win-Setup.exe", "exclude_substrings": ["arm64"], "silent_args": ["--silent"], "elevate": false }`.
 - `gpu_vendor`: opcional (`"nvidia"` o `"amd"`); oculta el item si tu GPU es del otro fabricante.
+- `confirm_message`: texto opcional que muestra un diálogo de advertencia (**Cancelar** / **Continuar e instalar**) antes de iniciar la instalación y excluye ese item de *Instalar paso* / *Instalar todo*.
 - `open_source`: muestra el badge *Open source* cuando es `true`.
 
 ## Compilación y empaquetado

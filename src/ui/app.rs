@@ -13,7 +13,13 @@ use crate::winshell;
 use gpui_kit::{
     Context, Image, ImageFormat, IntoElement, ParentElement, Render, Styled, Window,
     assets::IconName,
-    component::{Icon, WindowExt, notification::Notification, scroll::ScrollableElement},
+    component::{
+        Icon, WindowExt,
+        button::{Button, ButtonVariants},
+        dialog::{DialogAction, DialogClose, DialogFooter},
+        notification::Notification,
+        scroll::ScrollableElement,
+    },
     div,
     prelude::FluentBuilder,
     px,
@@ -363,6 +369,88 @@ impl SetUpperApp {
         self.reload_catalog_internal(cx);
     }
 
+    fn request_install_item(&mut self, item_id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(item) = self.catalog.find_item(&item_id) else {
+            return;
+        };
+        if !item.is_installable() {
+            return;
+        }
+        if matches!(
+            self.statuses.get(&item_id),
+            Some(InstallStatus::Installing | InstallStatus::Queued)
+        ) {
+            return;
+        }
+
+        if let Some(msg) = item.needs_confirmation().map(str::to_string) {
+            let item_name = item.name.clone();
+            let weak = cx.entity().downgrade();
+            let id_for_ok = item_id.clone();
+
+            window.open_dialog(cx, move |dialog, _, _| {
+                let weak = weak.clone();
+                let id_for_ok = id_for_ok.clone();
+                dialog
+                    .title(format!("Confirmar instalación — {item_name}"))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .p_3()
+                                    .rounded_lg()
+                                    .bg(Palette::warning_soft())
+                                    .border_1()
+                                    .border_color(Palette::warning())
+                                    .flex()
+                                    .items_start()
+                                    .gap_2p5()
+                                    .child(
+                                        Icon::new(IconName::TriangleAlert)
+                                            .text_color(Palette::warning()),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .text_sm()
+                                            .text_color(Palette::text())
+                                            .child(msg.clone()),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(Palette::text_muted())
+                                    .child("¿Deseas continuar con la instalación?"),
+                            ),
+                    )
+                    .footer(
+                        DialogFooter::new()
+                            .child(DialogClose::new().trigger(|btn| btn.label("Cancelar")))
+                            .child(
+                                DialogAction::new().child(
+                                    Button::new("confirm-install-ok")
+                                        .primary()
+                                        .label("Continuar e instalar"),
+                                ),
+                            ),
+                    )
+                    .on_ok(move |_, _, cx| {
+                        let _ = weak.update(cx, |app, cx| {
+                            app.enqueue_item(id_for_ok.clone(), cx);
+                        });
+                        true
+                    })
+            });
+            return;
+        }
+
+        self.enqueue_item(item_id, cx);
+    }
+
     fn enqueue_item(&mut self, item_id: String, cx: &mut Context<Self>) {
         let Some(item) = self.catalog.find_item(&item_id) else {
             return;
@@ -386,10 +474,11 @@ impl SetUpperApp {
         let Some(step) = self.catalog.steps.iter().find(|s| s.id == step_id) else {
             return;
         };
+        let mut skipped_confirm = false;
         let ids: Vec<String> = Catalog::visible_items(step, self.gpu)
             .into_iter()
             .filter(|it| {
-                it.is_installable()
+                let eligible = it.is_installable()
                     && !matches!(
                         self.statuses.get(&it.id),
                         Some(
@@ -397,23 +486,37 @@ impl SetUpperApp {
                                 | InstallStatus::Installing
                                 | InstallStatus::Queued
                         )
-                    )
+                    );
+                if eligible && it.needs_confirmation().is_some() {
+                    skipped_confirm = true;
+                    return false;
+                }
+                eligible
             })
             .map(|it| it.id.clone())
             .collect();
         for id in ids {
             self.enqueue_item(id, cx);
         }
+        if skipped_confirm {
+            self.pending_toasts.push((
+                false,
+                "Confirmación requerida".to_string(),
+                "Algunos programas requieren confirmación manual antes de instalarse.".to_string(),
+            ));
+            cx.notify();
+        }
     }
 
     fn install_all(&mut self, cx: &mut Context<Self>) {
+        let mut skipped_confirm = false;
         let ids: Vec<String> = self
             .catalog
             .steps
             .iter()
             .flat_map(|step| Catalog::visible_items(step, self.gpu))
             .filter(|it| {
-                it.is_installable()
+                let eligible = it.is_installable()
                     && !matches!(
                         self.statuses.get(&it.id),
                         Some(
@@ -421,12 +524,25 @@ impl SetUpperApp {
                                 | InstallStatus::Installing
                                 | InstallStatus::Queued
                         )
-                    )
+                    );
+                if eligible && it.needs_confirmation().is_some() {
+                    skipped_confirm = true;
+                    return false;
+                }
+                eligible
             })
             .map(|it| it.id.clone())
             .collect();
         for id in ids {
             self.enqueue_item(id, cx);
+        }
+        if skipped_confirm {
+            self.pending_toasts.push((
+                false,
+                "Confirmación requerida".to_string(),
+                "Algunos programas requieren confirmación manual antes de instalarse.".to_string(),
+            ));
+            cx.notify();
         }
     }
 
@@ -617,7 +733,7 @@ impl Render for SetUpperApp {
                 cx,
                 Self::toggle_expand,
                 Self::install_step,
-                Self::enqueue_item,
+                Self::request_install_item,
                 Self::open_url,
             ));
         }
