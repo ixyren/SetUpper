@@ -3,6 +3,14 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.8.1] - 2026-12-24
+
+### Mejorado
+- **Selección masiva por categoría y por paquete:** casilla en la cabecera de cada categoría (incluyendo *Tweaks*) con estado indeterminado cuando hay selección parcial, y botones de selección rápida **VC++ Redist (12)** y **.NET / ASP.NET (6)** dentro de *Librerías base*.
+- **Dock flotante `SETUP →` uniforme y plegable:** los chips seleccionados, el botón **Limpiar** y el botón **`SETUP →`** comparten ahora exactamente el mismo ancho (`270 px`).
+- **Botón *Limpiar* estilo chip en rojo pastel** con icono de limpieza (`BrushCleaning`) dentro de la pila superior.
+- **Lista de seleccionados desplegable y contraíble con animación** mediante la barra `Seleccionados (N)` encima de `SETUP →`.
+
 ## [0.8.0] - 2026-12-24
 
 ### Añadido

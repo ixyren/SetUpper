@@ -35,6 +35,14 @@ pub enum TweakOption {
     DisableTelemetry,
 }
 
+pub const ALL_TWEAK_OPTIONS: &[TweakOption] = &[
+    TweakOption::HighPerformance,
+    TweakOption::DisableHibernation,
+    TweakOption::DisableSleepAndMonitor,
+    TweakOption::DisableMouseAccel,
+    TweakOption::DisableTelemetry,
+];
+
 impl TweakOption {
     pub fn label(&self) -> &'static str {
         match self {
@@ -63,7 +71,7 @@ pub struct TweaksViewProps<'a> {
 }
 
 #[derive(Clone)]
-pub struct TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12> {
+pub struct TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13> {
     pub on_toggle_expand: F1,
     pub on_set_power_plan: F2,
     pub on_set_hibernation: F3,
@@ -76,6 +84,7 @@ pub struct TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12> {
     pub on_clear_bloatware: F10,
     pub on_remove_bloatware: F11,
     pub on_toggle_select_tweak: F12,
+    pub on_toggle_select_all_tweaks: F13,
 }
 
 fn matches_query(q: &str, haystack: &[&str]) -> bool {
@@ -151,11 +160,11 @@ fn status_badge(label: impl Into<SharedString>, active: bool) -> AnyElement {
         .into_any_element()
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn render_tweaks_section<V, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12>(
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub fn render_tweaks_section<V, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13>(
     props: TweaksViewProps<'_>,
     cx: &mut Context<V>,
-    cb: TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12>,
+    cb: TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13>,
 ) -> AnyElement
 where
     V: 'static,
@@ -171,6 +180,7 @@ where
     F10: Fn(&mut V, &mut Context<V>) + Copy + 'static,
     F11: Fn(&mut V, &mut Window, &mut Context<V>) + Copy + 'static,
     F12: Fn(&mut V, TweakOption, &mut Context<V>) + Copy + 'static,
+    F13: Fn(&mut V, &mut Context<V>) + Copy + 'static,
 {
     let q = props.search_query.trim().to_ascii_lowercase();
     let applied = props.snapshot.applied_count();
@@ -258,6 +268,14 @@ where
         IconName::ChevronRight
     };
 
+    let selected_tweaks_count = ALL_TWEAK_OPTIONS
+        .iter()
+        .filter(|o| props.selected_tweaks.contains(o))
+        .count();
+    let all_tweaks_selected = selected_tweaks_count == ALL_TWEAK_OPTIONS.len();
+    let some_tweaks_selected = selected_tweaks_count > 0 && !all_tweaks_selected;
+    let on_sel_all_tweaks = cb.on_toggle_select_all_tweaks;
+
     let on_toggle = cb.on_toggle_expand;
     let header = div()
         .id("step-hdr-tweaks")
@@ -277,6 +295,23 @@ where
                 .gap_3()
                 .min_w_0()
                 .flex_1()
+                .child(
+                    div()
+                        .id("sel-step-tweaks-wrap")
+                        .pt(px(8.0))
+                        .flex_shrink_0()
+                        .on_click(|_, _, cx| cx.stop_propagation())
+                        .child(
+                            Checkbox::new("sel-step-tweaks")
+                                .checked(all_tweaks_selected)
+                                .indeterminate(some_tweaks_selected)
+                                .disabled(props.busy)
+                                .tooltip("Seleccionar o quitar todos los tweaks")
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    on_sel_all_tweaks(this, cx);
+                                })),
+                        ),
+                )
                 .child(
                     div()
                         .size(px(34.0))

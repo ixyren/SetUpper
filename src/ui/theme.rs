@@ -79,6 +79,18 @@ impl Palette {
     pub fn danger_soft() -> Hsla {
         hsla(0.0, 0.66, 0.58, 0.14)
     }
+    pub fn danger_pastel() -> Hsla {
+        rgb(0xfca5a5).into()
+    }
+    pub fn danger_pastel_bg() -> Hsla {
+        hsla(0.0, 0.68, 0.58, 0.16)
+    }
+    pub fn danger_pastel_hover() -> Hsla {
+        hsla(0.0, 0.68, 0.58, 0.25)
+    }
+    pub fn danger_pastel_border() -> Hsla {
+        hsla(0.0, 0.68, 0.65, 0.42)
+    }
     pub fn chip_bg() -> Hsla {
         rgb(0x1b1e23).into()
     }

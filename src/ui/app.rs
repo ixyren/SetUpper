@@ -4,7 +4,8 @@ use super::{
     step::{StepViewProps, render_step},
     theme::Palette,
     tweaks::{
-        TweakOption, TweaksCallbacks, TweaksViewProps, render_tweaks_section, tweaks_matches_search,
+        ALL_TWEAK_OPTIONS, TweakOption, TweaksCallbacks, TweaksViewProps, render_tweaks_section,
+        tweaks_matches_search,
     },
 };
 use crate::catalog::{self, Catalog};
@@ -105,6 +106,9 @@ pub struct SetUpperApp {
     selected_entries: Vec<SelectedEntry>,
     selection_seq: u64,
     setup_dock_epoch: u64,
+    setup_list_expanded: bool,
+    setup_list_collapsing: bool,
+    setup_list_epoch: u64,
     pending_toasts: Vec<(bool, String, String)>,
     _watcher: Option<CatalogWatcher>,
 }
@@ -192,6 +196,9 @@ impl SetUpperApp {
             selected_entries: Vec::new(),
             selection_seq: 0,
             setup_dock_epoch: 0,
+            setup_list_expanded: true,
+            setup_list_collapsing: false,
+            setup_list_epoch: 0,
             pending_toasts: Vec::new(),
             _watcher: watcher,
         };
@@ -589,10 +596,104 @@ impl SetUpperApp {
     fn push_selection_entry(&mut self, kind: SelectionKind, label: String) {
         if self.selected_entries.is_empty() {
             self.setup_dock_epoch = self.setup_dock_epoch.wrapping_add(1);
+            self.setup_list_expanded = true;
+            self.setup_list_collapsing = false;
         }
         self.selection_seq = self.selection_seq.wrapping_add(1);
         let seq = self.selection_seq;
         self.selected_entries.push(SelectedEntry { seq, kind, label });
+    }
+
+    fn toggle_setup_list(&mut self, cx: &mut Context<Self>) {
+        if self.setup_list_expanded {
+            self.setup_list_expanded = false;
+            self.setup_list_collapsing = true;
+            self.setup_list_epoch = self.setup_list_epoch.wrapping_add(1);
+            let expected = self.setup_list_epoch;
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(Duration::from_millis(230))
+                    .await;
+                let _ = this.update(cx, |app, cx| {
+                    if app.setup_list_collapsing && app.setup_list_epoch == expected {
+                        app.setup_list_collapsing = false;
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
+        } else {
+            self.setup_list_collapsing = false;
+            self.setup_list_expanded = true;
+            self.setup_list_epoch = self.setup_list_epoch.wrapping_add(1);
+        }
+        cx.notify();
+    }
+
+    fn toggle_select_step(&mut self, step_id: String, cx: &mut Context<Self>) {
+        let Some(step) = self.catalog.steps.iter().find(|s| s.id == step_id) else {
+            return;
+        };
+        let ids: Vec<String> = Catalog::visible_items(step, self.gpu)
+            .into_iter()
+            .map(|it| it.id.clone())
+            .collect();
+        self.toggle_select_group(ids, cx);
+    }
+
+    fn toggle_select_group(&mut self, item_ids: Vec<String>, cx: &mut Context<Self>) {
+        if item_ids.is_empty() {
+            return;
+        }
+        let all_selected = item_ids.iter().all(|id| self.selected_apps.contains(id));
+        if all_selected {
+            let remove_set: HashSet<&str> = item_ids.iter().map(String::as_str).collect();
+            self.selected_apps
+                .retain(|id| !remove_set.contains(id.as_str()));
+            self.selected_entries.retain(|e| match &e.kind {
+                SelectionKind::App(id) => !remove_set.contains(id.as_str()),
+                _ => true,
+            });
+        } else {
+            let mut added = false;
+            for id in item_ids {
+                if !self.selected_apps.contains(&id)
+                    && let Some(item) = self.catalog.find_item(&id)
+                {
+                    let label = item.name.clone();
+                    self.selected_apps.insert(id.clone());
+                    self.push_selection_entry(SelectionKind::App(id), label);
+                    added = true;
+                }
+            }
+            if added {
+                sound::play_pop(self.sound_enabled);
+            }
+        }
+        cx.notify();
+    }
+
+    fn toggle_select_all_tweaks(&mut self, cx: &mut Context<Self>) {
+        let all_selected = ALL_TWEAK_OPTIONS
+            .iter()
+            .all(|o| self.selected_tweaks.contains(o));
+        if all_selected {
+            self.selected_tweaks.clear();
+            self.selected_entries
+                .retain(|e| !matches!(e.kind, SelectionKind::Tweak(_)));
+        } else {
+            let mut added = false;
+            for &opt in ALL_TWEAK_OPTIONS {
+                if self.selected_tweaks.insert(opt) {
+                    self.push_selection_entry(SelectionKind::Tweak(opt), opt.label().to_string());
+                    added = true;
+                }
+            }
+            if added {
+                sound::play_pop(self.sound_enabled);
+            }
+        }
+        cx.notify();
     }
 
     fn toggle_select_app(&mut self, item_id: String, cx: &mut Context<Self>) {
@@ -1572,6 +1673,8 @@ impl Render for SetUpperApp {
                     Self::request_install_item,
                     Self::open_url,
                     Self::toggle_select_app,
+                    Self::toggle_select_step,
+                    Self::toggle_select_group,
                 ));
             }
 
@@ -1607,6 +1710,7 @@ impl Render for SetUpperApp {
                         on_clear_bloatware: Self::clear_bloatware,
                         on_remove_bloatware: Self::confirm_remove_bloatware,
                         on_toggle_select_tweak: Self::toggle_select_tweak,
+                        on_toggle_select_all_tweaks: Self::toggle_select_all_tweaks,
                     },
                 ));
             }
@@ -1831,7 +1935,7 @@ impl Render for SetUpperApp {
                     .child(left_and_progress)
             };
 
-            // Dock flotante animado SETUP con la pila de programas/tweaks seleccionados encima
+            // Dock flotante animado SETUP con ancho uniforme y lista desplegable/contraíble
             let setup_dock = if self.selected_entries.is_empty() {
                 None
             } else {
@@ -1854,86 +1958,176 @@ impl Render for SetUpperApp {
                     inset: false,
                 }];
 
-                let mut chips: Vec<gpui_kit::AnyElement> =
-                    Vec::with_capacity(visible_slice.len() + usize::from(extra > 0));
-                if extra > 0 {
+                let collapsible_list = if self.setup_list_expanded || self.setup_list_collapsing {
+                    let mut chips: Vec<gpui_kit::AnyElement> =
+                        Vec::with_capacity(visible_slice.len() + usize::from(extra > 0) + 1);
+                    if extra > 0 {
+                        chips.push(
+                            div()
+                                .w_full()
+                                .px_2p5()
+                                .py_1()
+                                .rounded(px(2.0))
+                                .bg(Palette::surface())
+                                .border_1()
+                                .border_color(Palette::border_strong())
+                                .shadow(chip_shadow.clone())
+                                .text_xs()
+                                .text_color(Palette::text_muted())
+                                .child(format!("+{extra} más seleccionados"))
+                                .into_any_element(),
+                        );
+                    }
+                    for entry in visible_slice {
+                        let dot_color = match entry.kind {
+                            SelectionKind::App(_) => Palette::accent(),
+                            SelectionKind::Tweak(_) | SelectionKind::Bloatware(_) => {
+                                Palette::warning()
+                            }
+                        };
+                        let kind_for_rm = entry.kind.clone();
+                        let seq = entry.seq;
+                        chips.push(
+                            div()
+                                .w_full()
+                                .pl_2p5()
+                                .pr_1p5()
+                                .py_1()
+                                .rounded(px(2.0))
+                                .bg(Palette::surface_current())
+                                .border_1()
+                                .border_color(Palette::border_strong())
+                                .shadow(chip_shadow.clone())
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .size(px(7.0))
+                                        .rounded_full()
+                                        .flex_shrink_0()
+                                        .bg(dot_color),
+                                )
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .text_xs()
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(Palette::text())
+                                        .truncate()
+                                        .child(entry.label.clone()),
+                                )
+                                .child(
+                                    div()
+                                        .id(gpui_kit::SharedString::from(format!("rm-sel-{seq}")))
+                                        .p_0p5()
+                                        .rounded(px(2.0))
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(Palette::surface_hover()))
+                                        .child(
+                                            Icon::new(IconName::X)
+                                                .text_color(Palette::text_subtle()),
+                                        )
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.remove_selected_entry(kind_for_rm.clone(), cx);
+                                        })),
+                                )
+                                .with_animation(
+                                    gpui_kit::SharedString::from(format!("sel-chip-{seq}")),
+                                    Animation::new(Duration::from_millis(240))
+                                        .with_easing(ease_out_quint()),
+                                    |el, delta| el.opacity(delta).mt(px((1.0 - delta) * 10.0)),
+                                )
+                                .into_any_element(),
+                        );
+                    }
+
+                    // Chip rojo pastel para limpiar todos los seleccionados
                     chips.push(
                         div()
-                            .px_2p5()
-                            .py_1()
-                            .rounded(px(2.0))
-                            .bg(Palette::surface())
-                            .border_1()
-                            .border_color(Palette::border_strong())
-                            .shadow(chip_shadow.clone())
-                            .text_xs()
-                            .text_color(Palette::text_muted())
-                            .child(format!("+{extra} más seleccionados"))
-                            .into_any_element(),
-                    );
-                }
-                for entry in visible_slice {
-                    let dot_color = match entry.kind {
-                        SelectionKind::App(_) => Palette::accent(),
-                        SelectionKind::Tweak(_) | SelectionKind::Bloatware(_) => Palette::warning(),
-                    };
-                    let kind_for_rm = entry.kind.clone();
-                    let seq = entry.seq;
-                    chips.push(
-                        div()
+                            .id("btn-setup-clear")
+                            .w_full()
                             .pl_2p5()
-                            .pr_1p5()
+                            .pr_2()
                             .py_1()
                             .rounded(px(2.0))
-                            .bg(Palette::surface_current())
+                            .cursor_pointer()
+                            .bg(Palette::danger_pastel_bg())
+                            .hover(|s| s.bg(Palette::danger_pastel_hover()))
                             .border_1()
-                            .border_color(Palette::border_strong())
+                            .border_color(Palette::danger_pastel_border())
                             .shadow(chip_shadow.clone())
                             .flex()
                             .items_center()
                             .gap_2()
-                            .max_w(px(280.0))
                             .child(
-                                div()
-                                    .size(px(7.0))
-                                    .rounded_full()
-                                    .flex_shrink_0()
-                                    .bg(dot_color),
+                                Icon::new(IconName::BrushCleaning)
+                                    .text_color(Palette::danger_pastel()),
                             )
                             .child(
                                 div()
-                                    .flex_1()
-                                    .min_w_0()
                                     .text_xs()
                                     .font_weight(FontWeight::MEDIUM)
-                                    .text_color(Palette::text())
-                                    .truncate()
-                                    .child(entry.label.clone()),
+                                    .text_color(Palette::danger_pastel())
+                                    .child("Limpiar"),
                             )
-                            .child(
-                                div()
-                                    .id(gpui_kit::SharedString::from(format!("rm-sel-{seq}")))
-                                    .p_0p5()
-                                    .rounded(px(2.0))
-                                    .cursor_pointer()
-                                    .hover(|s| s.bg(Palette::surface_hover()))
-                                    .child(
-                                        Icon::new(IconName::X)
-                                            .text_color(Palette::text_subtle()),
-                                    )
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.remove_selected_entry(kind_for_rm.clone(), cx);
-                                    })),
-                            )
-                            .with_animation(
-                                gpui_kit::SharedString::from(format!("sel-chip-{seq}")),
-                                Animation::new(Duration::from_millis(240))
-                                    .with_easing(ease_out_quint()),
-                                |el, delta| el.opacity(delta).mt(px((1.0 - delta) * 10.0)),
-                            )
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.clear_all_selections(cx);
+                            }))
                             .into_any_element(),
                     );
-                }
+
+                    let est_h = (chips.len() as f32 * 36.0 + 16.0).max(120.0);
+                    let list_inner = div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap_1p5()
+                        .children(chips);
+
+                    Some(if self.setup_list_collapsing {
+                        list_inner.with_animation(
+                            gpui_kit::SharedString::from(format!(
+                                "setup-list-close-{}",
+                                self.setup_list_epoch
+                            )),
+                            Animation::new(Duration::from_millis(220))
+                                .with_easing(ease_out_quint()),
+                            move |el, delta| {
+                                let remain = (1.0 - delta).clamp(0.0, 1.0);
+                                el.opacity(remain)
+                                    .max_h(px((remain * est_h).max(0.0)))
+                                    .overflow_hidden()
+                            },
+                        )
+                    } else {
+                        list_inner.with_animation(
+                            gpui_kit::SharedString::from(format!(
+                                "setup-list-open-{}",
+                                self.setup_list_epoch
+                            )),
+                            Animation::new(Duration::from_millis(260))
+                                .with_easing(ease_out_quint()),
+                            move |el, delta| {
+                                let base = el.opacity(delta);
+                                if delta < 0.99 {
+                                    base.max_h(px((delta * est_h).max(0.0))).overflow_hidden()
+                                } else {
+                                    base
+                                }
+                            },
+                        )
+                    })
+                } else {
+                    None
+                };
+
+                let toggle_chevron = if self.setup_list_expanded {
+                    IconName::ChevronDown
+                } else {
+                    IconName::ChevronUp
+                };
 
                 let mut border_accent_light = Palette::text();
                 border_accent_light.a = 0.28;
@@ -1943,72 +2137,77 @@ impl Render for SetUpperApp {
                         .absolute()
                         .right(px(24.0))
                         .bottom(px(20.0))
+                        .w(px(270.0))
                         .flex()
                         .flex_col()
-                        .items_end()
-                        .gap_2()
+                        .gap_1p5()
+                        .when_some(collapsible_list, |this, list| this.child(list))
                         .child(
                             div()
+                                .id("btn-toggle-setup-list")
+                                .w_full()
+                                .px_2p5()
+                                .py_1()
+                                .rounded(px(2.0))
+                                .cursor_pointer()
+                                .bg(Palette::surface())
+                                .hover(|s| s.bg(Palette::surface_hover()))
+                                .border_1()
+                                .border_color(Palette::border_strong())
+                                .shadow(chip_shadow)
                                 .flex()
-                                .flex_col()
-                                .items_end()
-                                .gap_1p5()
-                                .children(chips),
+                                .items_center()
+                                .justify_between()
+                                .text_xs()
+                                .text_color(Palette::text_muted())
+                                .child(format!("Seleccionados ({total_sel})"))
+                                .child(
+                                    Icon::new(toggle_chevron).text_color(Palette::text_subtle()),
+                                )
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.toggle_setup_list(cx);
+                                })),
                         )
                         .child(
                             div()
+                                .id("btn-floating-setup")
+                                .w_full()
+                                .cursor_pointer()
+                                .px_3p5()
+                                .py_2p5()
+                                .rounded(px(3.0))
+                                .bg(Palette::accent())
+                                .hover(|s| s.opacity(0.92))
+                                .border_1()
+                                .border_color(border_accent_light)
+                                .shadow(btn_shadow)
                                 .flex()
                                 .items_center()
-                                .gap_2()
+                                .justify_between()
                                 .child(
-                                    Button::new("btn-setup-clear")
-                                        .outline()
-                                        .label("Limpiar")
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.clear_all_selections(cx);
-                                        })),
+                                    div()
+                                        .px_1p5()
+                                        .py_0p5()
+                                        .rounded(px(2.0))
+                                        .bg(hsla(0.0, 0.0, 0.0, 0.25))
+                                        .text_xs()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(Palette::text())
+                                        .child(format!("{total_sel}")),
                                 )
                                 .child(
                                     div()
-                                        .id("btn-floating-setup")
-                                        .cursor_pointer()
-                                        .px_4()
-                                        .py_2p5()
-                                        .rounded(px(3.0))
-                                        .bg(Palette::accent())
-                                        .hover(|s| s.opacity(0.92))
-                                        .border_1()
-                                        .border_color(border_accent_light)
-                                        .shadow(btn_shadow)
-                                        .flex()
-                                        .items_center()
-                                        .gap_2p5()
-                                        .child(
-                                            div()
-                                                .px_1p5()
-                                                .py_0p5()
-                                                .rounded(px(2.0))
-                                                .bg(hsla(0.0, 0.0, 0.0, 0.25))
-                                                .text_xs()
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .text_color(Palette::text())
-                                                .child(format!("{total_sel}")),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_sm()
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .text_color(Palette::text())
-                                                .child("SETUP"),
-                                        )
-                                        .child(
-                                            Icon::new(IconName::ArrowRight)
-                                                .text_color(Palette::text()),
-                                        )
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.run_selected_setup(cx);
-                                        })),
-                                ),
+                                        .text_sm()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(Palette::text())
+                                        .child("SETUP"),
+                                )
+                                .child(
+                                    Icon::new(IconName::ArrowRight).text_color(Palette::text()),
+                                )
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.run_selected_setup(cx);
+                                })),
                         )
                         .with_animation(
                             gpui_kit::SharedString::from(format!(

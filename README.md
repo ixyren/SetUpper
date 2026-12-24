@@ -2,9 +2,9 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.8.0)
+## Características (v0.8.1)
 
-- **Selección múltiple y botón flotante `SETUP →`** con pila animada de programas, *tweaks* y apps *bloatware* seleccionados encima del botón para aplicar todo en una sola acción.
+- **Selección múltiple avanzada y botón flotante `SETUP →`**: selecciona categorías completas (con estado indeterminado), grupos rápidos (**VC++ Redist** y **.NET / ASP.NET**), *tweaks* o *bloatware*. El dock flotante mantiene ancho uniforme, chip **Limpiar** en rojo pastel con icono y lista de seleccionados plegable/desplegable con animación.
 - **Animación fluida al expandir y contraer categorías** (apps y *Tweaks*) con opacidad y altura interpoladas (`ease_out_quint`).
 
 - **Búsqueda en tiempo real y filtro por categorías** en la cabecera, con despliegue automático de coincidencias y popover para filtrar cualquier categoría o *Tweaks*.

@@ -50,10 +50,21 @@ pub fn render_step<V: 'static>(
     on_install_item: impl Fn(&mut V, String, &mut Window, &mut Context<V>) + Copy + 'static,
     on_open_url: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
     on_toggle_select_app: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
+    on_toggle_select_step: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
+    on_toggle_select_group: impl Fn(&mut V, Vec<String>, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let step_id = props.step.id.clone();
     let step_id_toggle = step_id.clone();
     let step_id_batch = step_id.clone();
+    let step_id_sel = step_id.clone();
+
+    let selected_in_step = props
+        .visible_items
+        .iter()
+        .filter(|it| props.selected_apps.contains(&it.id))
+        .count();
+    let all_selected = !props.visible_items.is_empty() && selected_in_step == props.visible_items.len();
+    let some_selected = selected_in_step > 0 && !all_selected;
 
     let rail = if props.is_completed {
         div()
@@ -200,6 +211,22 @@ pub fn render_step<V: 'static>(
                 .flex_1()
                 .child(
                     div()
+                        .id(SharedString::from(format!("sel-step-wrap-{step_id}")))
+                        .pt(px(8.0))
+                        .flex_shrink_0()
+                        .on_click(|_, _, cx| cx.stop_propagation())
+                        .child(
+                            Checkbox::new(SharedString::from(format!("sel-step-{step_id}")))
+                                .checked(all_selected)
+                                .indeterminate(some_selected)
+                                .tooltip("Seleccionar o quitar toda la categoría")
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    on_toggle_select_step(this, step_id_sel.clone(), cx);
+                                })),
+                        ),
+                )
+                .child(
+                    div()
                         .size(px(34.0))
                         .flex_shrink_0()
                         .rounded(px(2.0))
@@ -306,6 +333,77 @@ pub fn render_step<V: 'static>(
                     )
                     .into_any_element(),
             );
+        }
+        if props.step.id == "runtimes" {
+            let vc_ids: Vec<String> = props
+                .visible_items
+                .iter()
+                .filter(|it| it.id.starts_with("vcredist-"))
+                .map(|it| it.id.clone())
+                .collect();
+            let dotnet_ids: Vec<String> = props
+                .visible_items
+                .iter()
+                .filter(|it| it.id.starts_with("dotnet-") || it.id.starts_with("aspnet-"))
+                .map(|it| it.id.clone())
+                .collect();
+            if !vc_ids.is_empty() || !dotnet_ids.is_empty() {
+                let mut quick_btns: Vec<AnyElement> = Vec::new();
+                if !vc_ids.is_empty() {
+                    let all_vc = vc_ids.iter().all(|id| props.selected_apps.contains(id));
+                    let vc_count = vc_ids.len();
+                    let btn = Button::new("quick-sel-vcredist")
+                        .label(format!("VC++ Redist ({vc_count})"))
+                        .icon(if all_vc {
+                            IconName::Check
+                        } else {
+                            IconName::Blocks
+                        })
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            on_toggle_select_group(this, vc_ids.clone(), cx);
+                        }));
+                    quick_btns.push(
+                        if all_vc { btn.primary() } else { btn.outline() }.into_any_element(),
+                    );
+                }
+                if !dotnet_ids.is_empty() {
+                    let all_dn = dotnet_ids.iter().all(|id| props.selected_apps.contains(id));
+                    let dn_count = dotnet_ids.len();
+                    let btn = Button::new("quick-sel-dotnet")
+                        .label(format!(".NET / ASP.NET ({dn_count})"))
+                        .icon(if all_dn {
+                            IconName::Check
+                        } else {
+                            IconName::Blocks
+                        })
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            on_toggle_select_group(this, dotnet_ids.clone(), cx);
+                        }));
+                    quick_btns.push(
+                        if all_dn { btn.primary() } else { btn.outline() }.into_any_element(),
+                    );
+                }
+                rows.push(
+                    div()
+                        .px_4()
+                        .py_2()
+                        .bg(Palette::surface())
+                        .border_b_1()
+                        .border_color(Palette::border())
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(Palette::text_subtle())
+                                .child("Selección rápida:"),
+                        )
+                        .children(quick_btns)
+                        .into_any_element(),
+                );
+            }
         }
         let items_len = props.visible_items.len();
         for (item_idx, item) in props.visible_items.iter().enumerate() {
