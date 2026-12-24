@@ -2,6 +2,34 @@
   "version": 8,
   "steps": [
     {
+      "id": "seguridad",
+      "title": "Seguridad y control del sistema",
+      "description": "Utilidades para recuperar control total del equipo: desactivar Windows Defender y su telemetría, optimizar el arranque y depurar bloatware.",
+      "items": [
+        {
+          "id": "defender-remover",
+          "name": "Defender Remover",
+          "description": "Herramienta portable (un solo .exe, sin instalador) que desactiva Windows Defender, su telemetría y sus tareas programadas. En el selector de descarga puedes elegir la versión de GitHub Releases que quieras.",
+          "repo_url": "https://github.com/ionuttbara/windows-defender-remover",
+          "homepage": "https://github.com/ionuttbara/windows-defender-remover",
+          "download_url": "https://github.com/ionuttbara/windows-defender-remover/releases/latest",
+          "confirm_message": "Vas a desactivar Windows Defender",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ionuttbara/windows-defender-remover",
+            "asset_suffix": ".exe",
+            "exclude_substrings": [],
+            "silent_args": [],
+            "elevate": true,
+            "include_prereleases": false
+          },
+          "icon": "shield",
+          "accent_color": "#E11D48",
+          "open_source": true
+        }
+      ]
+    },
+    {
       "id": "runtimes",
       "title": "Librerías base del sistema",
       "description": "Visual C++ (2005–2022, x86 y x64), DirectX End-User Runtime y Microsoft .NET / ASP.NET Core (8, 9 y 10) para que juegos y aplicaciones corran sin errores.",

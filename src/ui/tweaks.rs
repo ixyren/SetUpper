@@ -33,6 +33,7 @@ pub enum TweakOption {
     DisableSleepAndMonitor,
     DisableMouseAccel,
     DisableTelemetry,
+    DisableDefender,
 }
 
 pub const ALL_TWEAK_OPTIONS: &[TweakOption] = &[
@@ -41,6 +42,7 @@ pub const ALL_TWEAK_OPTIONS: &[TweakOption] = &[
     TweakOption::DisableSleepAndMonitor,
     TweakOption::DisableMouseAccel,
     TweakOption::DisableTelemetry,
+    TweakOption::DisableDefender,
 ];
 
 impl TweakOption {
@@ -51,6 +53,7 @@ impl TweakOption {
             TweakOption::DisableSleepAndMonitor => "Nunca suspender / pantalla",
             TweakOption::DisableMouseAccel => "Sin aceleración ratón",
             TweakOption::DisableTelemetry => "Desactivar telemetría",
+            TweakOption::DisableDefender => "Desactivar Windows Defender",
         }
     }
 }
@@ -71,7 +74,9 @@ pub struct TweaksViewProps<'a> {
 }
 
 #[derive(Clone)]
-pub struct TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13> {
+pub struct TweaksCallbacks<
+    F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14,
+> {
     pub on_toggle_expand: F1,
     pub on_set_power_plan: F2,
     pub on_set_hibernation: F3,
@@ -79,6 +84,7 @@ pub struct TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F1
     pub on_set_monitor_timeout: F5,
     pub on_set_mouse_accel: F6,
     pub on_set_telemetry: F7,
+    pub on_set_defender: F14,
     pub on_toggle_bloatware: F8,
     pub on_select_all_bloatware: F9,
     pub on_clear_bloatware: F10,
@@ -123,6 +129,12 @@ pub fn tweaks_matches_search(query: &str) -> bool {
         "mouse",
         "telemetria",
         "telemetría",
+        "defender",
+        "windows defender",
+        "antivirus",
+        "proteccion",
+        "protección",
+        "seguridad",
         "bloatware",
         "desinstalar",
         "diagtrack",
@@ -161,10 +173,10 @@ fn status_badge(label: impl Into<SharedString>, active: bool) -> AnyElement {
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-pub fn render_tweaks_section<V, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13>(
+pub fn render_tweaks_section<V, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14>(
     props: TweaksViewProps<'_>,
     cx: &mut Context<V>,
-    cb: TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13>,
+    cb: TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14>,
 ) -> AnyElement
 where
     V: 'static,
@@ -181,6 +193,7 @@ where
     F11: Fn(&mut V, &mut Window, &mut Context<V>) + Copy + 'static,
     F12: Fn(&mut V, TweakOption, &mut Context<V>) + Copy + 'static,
     F13: Fn(&mut V, &mut Context<V>) + Copy + 'static,
+    F14: Fn(&mut V, bool, &mut Context<V>) + Copy + 'static,
 {
     let q = props.search_query.trim().to_ascii_lowercase();
     let applied = props.snapshot.applied_count();
@@ -406,7 +419,7 @@ where
                                 .text_sm()
                                 .text_color(Palette::text_muted())
                                 .child(
-                                    "Plan de energía, hibernación, tiempos de suspensión y pantalla, aceleración del ratón, telemetría básica y eliminación selectiva de bloatware.",
+                                    "Plan de energía, hibernación, tiempos de suspensión y pantalla, aceleración del ratón, telemetría básica, Windows Defender y eliminación selectiva de bloatware.",
                                 ),
                         ),
                 ),
@@ -763,7 +776,40 @@ where
             ));
         }
 
-        // 6. Bloatware selector
+        // 6. Windows Defender (protección en tiempo real)
+        if show_all_header
+            || matches_query(&q, &["defender", "windows defender", "antivirus", "proteccion", "protección", "seguridad"])
+        {
+            let def_off = props.snapshot.defender_realtime_disabled;
+            let is_sel = props.selected_tweaks.contains(&TweakOption::DisableDefender);
+            let on_def = cb.on_set_defender;
+            rows.push(tweak_row(
+                "sel-tweak-defender",
+                is_sel,
+                props.busy,
+                cx.listener(move |this, _, _, cx| {
+                    on_sel_tweak(this, TweakOption::DisableDefender, cx);
+                }),
+                IconName::ShieldOff,
+                "Windows Defender (protección en tiempo real)",
+                "Desactiva la protección en tiempo real mediante la directiva DisableRealtimeMonitoring y Set-MpPreference (requiere UAC), dejándolo listo para DefenderRemover sin interferencias.",
+                status_badge(
+                    if def_off { "Desactivada" } else { "Activada" },
+                    def_off,
+                ),
+                props.compact,
+                Button::new("tweak-defender-realtime")
+                    .primary()
+                    .label(if def_off { "Reactivar" } else { "Desactivar" })
+                    .disabled(props.busy)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        on_def(this, !def_off, cx);
+                    }))
+                    .into_any_element(),
+            ));
+        }
+
+        // 7. Bloatware selector
         let filtered_bloat: Vec<_> = BLOATWARE_APPS
             .iter()
             .filter(|app| {

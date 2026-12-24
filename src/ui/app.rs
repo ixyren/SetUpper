@@ -601,6 +601,12 @@ impl SetUpperApp {
         });
     }
 
+    fn set_defender_realtime(&mut self, disable: bool, cx: &mut Context<Self>) {
+        self.run_tweak_task("Ajustando Windows Defender...", cx, move || {
+            tweaks::set_defender_realtime(disable)
+        });
+    }
+
     fn push_selection_entry(&mut self, kind: SelectionKind, label: String) {
         if self.selected_entries.is_empty() {
             self.setup_dock_epoch = self.setup_dock_epoch.wrapping_add(1);
@@ -871,6 +877,7 @@ impl SetUpperApp {
                             }
                             TweakOption::DisableMouseAccel => tweaks::set_mouse_acceleration(true),
                             TweakOption::DisableTelemetry => tweaks::set_basic_telemetry(true),
+                            TweakOption::DisableDefender => tweaks::set_defender_realtime(true),
                         };
                         match res {
                             Ok(_) => ok_count += 1,
@@ -1782,6 +1789,7 @@ impl Render for SetUpperApp {
                         on_set_monitor_timeout: Self::set_monitor_timeout,
                         on_set_mouse_accel: Self::set_mouse_accel,
                         on_set_telemetry: Self::set_telemetry,
+                        on_set_defender: Self::set_defender_realtime,
                         on_toggle_bloatware: Self::toggle_bloatware,
                         on_select_all_bloatware: Self::select_all_bloatware,
                         on_clear_bloatware: Self::clear_bloatware,

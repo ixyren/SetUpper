@@ -3,6 +3,12 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.8.4] - 2026-12-24
+
+### Añadido
+- **Tweak «Desactivar Windows Defender» (protección en tiempo real):** desactiva la protección en tiempo real mediante la directiva `DisableRealtimeMonitoring` y `Set-MpPreference` (requiere UAC), dejándolo listo para ejecutar **DefenderRemover** sin interferencias. Con estado detectado en el registro, badge de estado y botón de reactivación.
+- **Defender Remover** en el catálogo de programas (`catalog.json`, categoría *Seguridad y control del sistema*): descarga desde GitHub Releases (`ionuttbara/windows-defender-remover`) con selección de versión y aviso de confirmación antes de instalar.
+
 ## [0.8.3] - 2026-12-24
 
 ### Mejorado

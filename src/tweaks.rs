@@ -170,6 +170,7 @@ pub struct TweakSnapshot {
     pub monitor_timeout_ac_min: Option<u32>,
     pub mouse_accel_disabled: bool,
     pub telemetry_disabled: bool,
+    pub defender_realtime_disabled: bool,
     pub installed_bloatware: HashSet<String>,
 }
 
@@ -192,10 +193,13 @@ impl TweakSnapshot {
         if self.telemetry_disabled {
             count += 1;
         }
+        if self.defender_realtime_disabled {
+            count += 1;
+        }
         count
     }
 
-    pub const TOTAL_BASE_TWEAKS: usize = 5;
+    pub const TOTAL_BASE_TWEAKS: usize = 6;
 }
 
 fn run_hidden_output(program: &str, args: &[&str]) -> Result<String> {
@@ -311,6 +315,32 @@ fn read_telemetry_disabled() -> bool {
     key.get_u32("AllowTelemetry").ok() == Some(0)
 }
 
+/// Comprueba si la protección en tiempo real de Windows Defender está desactivada
+/// (directiva DisableRealtimeMonitoring = 1 en HKLM).
+fn read_defender_realtime_disabled() -> bool {
+    let Ok(key) = LOCAL_MACHINE.open(r"SOFTWARE\Policies\Microsoft\Windows Defender") else {
+        return false;
+    };
+    key.get_u32("DisableRealtimeMonitoring").ok() == Some(1)
+}
+
+/// Genera el script PowerShell que aplica o revierte la directiva de
+/// protección en tiempo real de Windows Defender.
+pub fn defender_realtime_script(disable: bool) -> &'static str {
+    if disable {
+        concat!(
+            "New-Item -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender' -Force | Out-Null; ",
+            "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender' -Name 'DisableRealtimeMonitoring' -Type DWord -Value 1; ",
+            "if (Get-Command Set-MpPreference -ErrorAction SilentlyContinue) { Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue }"
+        )
+    } else {
+        concat!(
+            "Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender' -Name 'DisableRealtimeMonitoring' -ErrorAction SilentlyContinue; ",
+            "if (Get-Command Set-MpPreference -ErrorAction SilentlyContinue) { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction SilentlyContinue }"
+        )
+    }
+}
+
 fn read_installed_bloatware() -> HashSet<String> {
     let mut found = HashSet::new();
     let Ok(out) = run_hidden_output(
@@ -356,16 +386,18 @@ pub fn scan_tweaks() -> TweakSnapshot {
     let hibernation_enabled = read_hibernation_enabled();
     let mouse_accel_disabled = read_mouse_accel_disabled();
     let telemetry_disabled = read_telemetry_disabled();
+    let defender_realtime_disabled = read_defender_realtime_disabled();
     let installed_bloatware = read_installed_bloatware();
 
     log::info!(
-        "Tweaks detectados: plan={:?}, hib={:?}, sleep={:?}m, pantalla={:?}m, mouse_sin_acel={}, telemetria_off={}, bloatware={}",
+        "Tweaks detectados: plan={:?}, hib={:?}, sleep={:?}m, pantalla={:?}m, mouse_sin_acel={}, telemetria_off={}, defender_rt_off={}, bloatware={}",
         active_power_plan,
         hibernation_enabled,
         standby_timeout_ac_min,
         monitor_timeout_ac_min,
         mouse_accel_disabled,
         telemetry_disabled,
+        defender_realtime_disabled,
         installed_bloatware.len()
     );
 
@@ -376,6 +408,7 @@ pub fn scan_tweaks() -> TweakSnapshot {
         monitor_timeout_ac_min,
         mouse_accel_disabled,
         telemetry_disabled,
+        defender_realtime_disabled,
         installed_bloatware,
     }
 }
@@ -538,6 +571,25 @@ pub fn set_basic_telemetry(disable: bool) -> Result<String> {
     })
 }
 
+/// Desactiva (o reactiva) la protección en tiempo real de Windows Defender.
+/// Aplica la directiva DisableRealtimeMonitoring y, si el equipo lo permite,
+/// Set-MpPreference. Requiere UAC: se ejecuta elevado y con ventana oculta.
+/// Esto deja el camino libre para ejecutar DefenderRemover sin interferencias.
+pub fn set_defender_realtime(disable: bool) -> Result<String> {
+    let script = defender_realtime_script(disable);
+    let args = format!("-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"{script}\"");
+    let code = winshell::run_elevated_hidden_and_wait("powershell.exe", &args)?;
+    if code != 0 {
+        bail!("PowerShell devolvió código {code} al configurar Windows Defender.");
+    }
+    Ok(if disable {
+        "Windows Defender desactivado (protección en tiempo real fuera).".to_string()
+    } else {
+        "Windows Defender reactivado (protección en tiempo real).".to_string()
+    })
+
+}
+
 pub fn remove_bloatware_packages(packages: &[String]) -> Result<String> {
     let valid: Vec<&str> = packages
         .iter()
@@ -632,5 +684,17 @@ mod tests {
         assert!(is_allowed_bloatware_package("Clipchamp.Clipchamp"));
         assert!(!is_allowed_bloatware_package("Microsoft.WindowsStore"));
         assert!(!is_allowed_bloatware_package("foo'; Remove-Item C:\\"));
+    }
+
+    #[test]
+    fn builds_correct_defender_scripts() {
+        let disable = defender_realtime_script(true);
+        assert!(disable.contains("DisableRealtimeMonitoring"));
+        assert!(disable.contains("-Value 1"));
+        assert!(disable.contains("Set-MpPreference -DisableRealtimeMonitoring $true"));
+        let enable = defender_realtime_script(false);
+        assert!(enable.contains("DisableRealtimeMonitoring"));
+        assert!(enable.contains("Remove-ItemProperty"));
+        assert!(enable.contains("Set-MpPreference -DisableRealtimeMonitoring $false"));
     }
 }

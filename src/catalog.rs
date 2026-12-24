@@ -305,7 +305,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_catalog_has_nine_ordered_steps_and_all_vcredist() {
+    fn default_catalog_has_ten_ordered_steps_and_all_vcredist() {
         let cat = Catalog::default_catalog();
         assert_eq!(cat.version, 8);
 
@@ -313,6 +313,7 @@ mod tests {
         assert_eq!(
             ids,
             vec![
+                "seguridad",
                 "runtimes",
                 "drivers",
                 "desarrollo",
