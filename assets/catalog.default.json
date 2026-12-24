@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "steps": [
     {
       "id": "vcredist",
@@ -444,8 +444,8 @@
     },
     {
       "id": "navegador",
-      "title": "Navegador",
-      "description": "Tu navegador principal centrado en la privacidad y de código abierto.",
+      "title": "Navegador y comunicación",
+      "description": "Tu navegador principal y clientes nativos y ligeros para Discord y WhatsApp Web.",
       "items": [
         {
           "id": "firefox",
@@ -455,14 +455,144 @@
           "homepage": "https://www.mozilla.org/firefox/",
           "winget_id": "Mozilla.Firefox",
           "open_source": true
+        },
+        {
+          "id": "serein",
+          "name": "Serein",
+          "description": "Cliente nativo y ligero para Discord escrito en Rust (sin Electron), con bajo consumo de RAM y soporte de voz y pantalla.",
+          "repo_url": "https://github.com/ViceVerse-cz/Serein",
+          "homepage": "https://github.com/ViceVerse-cz/Serein",
+          "download_url": "https://github.com/ViceVerse-cz/Serein/releases",
+          "detect_paths": ["%LOCALAPPDATA%\\Programs\\Serein"],
+          "detect_display_name": "Serein",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ViceVerse-cz/Serein",
+            "asset_suffix": "Windows-X64-Setup.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["/S"],
+            "elevate": false,
+            "include_prereleases": true
+          },
+          "open_source": true
+        },
+        {
+          "id": "supp",
+          "name": "Supp",
+          "description": "Gestor multi-sesión de WhatsApp Web en Rust y Tauri v2 con interfaz Material You 3.",
+          "repo_url": "https://github.com/ixyren/Supp",
+          "homepage": "https://github.com/ixyren/Supp",
+          "download_url": "https://github.com/ixyren/Supp/releases/latest",
+          "detect_paths": [
+            "%LOCALAPPDATA%\\Supp",
+            "%LOCALAPPDATA%\\Programs\\Supp"
+          ],
+          "detect_display_name": "Supp",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ixyren/Supp",
+            "asset_suffix": "x64-setup.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["/S"],
+            "elevate": false
+          },
+          "open_source": true
+        }
+      ]
+    },
+    {
+      "id": "mis-apps",
+      "title": "Tus aplicaciones (ixyren)",
+      "description": "Tus propias herramientas de escritorio en Rust y Tauri conectadas directamente a sus releases de GitHub.",
+      "items": [
+        {
+          "id": "upscreen",
+          "name": "UpScreen",
+          "description": "Captura de pantalla moderna para Windows en Rust + Tauri v2 con editor, bordes curvos PNG, NVENC/AMF y upscaling Real-ESRGAN.",
+          "repo_url": "https://github.com/ixyren/UpScreen",
+          "homepage": "https://github.com/ixyren/UpScreen",
+          "download_url": "https://github.com/ixyren/UpScreen/releases/latest",
+          "detect_paths": ["%LOCALAPPDATA%\\UpScreen"],
+          "detect_display_name": "UpScreen",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ixyren/UpScreen",
+            "asset_suffix": "x64-setup.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["/S"],
+            "elevate": false
+          },
+          "open_source": true
+        },
+        {
+          "id": "clipgen-studio",
+          "name": "ClipGen Studio",
+          "description": "Extractor de clips de vídeo de alto rendimiento hecho con Rust, Tauri v2 y React.",
+          "repo_url": "https://github.com/ixyren/clipgen-studio",
+          "homepage": "https://github.com/ixyren/clipgen-studio",
+          "download_url": "https://github.com/ixyren/clipgen-studio/releases/latest",
+          "detect_paths": [
+            "%PROGRAMFILES%\\ClipGen Studio",
+            "%LOCALAPPDATA%\\ClipGen"
+          ],
+          "detect_display_name": "ClipGen Studio",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ixyren/clipgen-studio",
+            "asset_suffix": "x64-setup.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["/S"],
+            "elevate": true
+          },
+          "open_source": true
+        },
+        {
+          "id": "displayfixed",
+          "name": "DisplayFixed",
+          "description": "Mantén cualquier ventana siempre encima de las demás, hecho en Rust y Tauri v2.",
+          "repo_url": "https://github.com/ixyren/DisplayFixed",
+          "homepage": "https://github.com/ixyren/DisplayFixed",
+          "download_url": "https://github.com/ixyren/DisplayFixed/releases/latest",
+          "detect_paths": ["%LOCALAPPDATA%\\DisplayFixed"],
+          "detect_display_name": "DisplayFixed",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ixyren/DisplayFixed",
+            "asset_suffix": "-Setup.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["/S"],
+            "elevate": false
+          },
+          "open_source": true
+        },
+        {
+          "id": "voicegen",
+          "name": "VoiceGen",
+          "description": "Estudio Text-to-Speech (TTS) para Loquendo, SAPI 5 (32/64 bits) y Windows OneCore hecho en Rust y Tauri v2.",
+          "repo_url": "https://github.com/ixyren/VoiceGen",
+          "homepage": "https://github.com/ixyren/VoiceGen",
+          "download_url": "https://github.com/ixyren/VoiceGen/releases",
+          "detect_paths": ["%LOCALAPPDATA%\\VoiceGen"],
+          "detect_display_name": "VoiceGen",
+          "open_source": true
         }
       ]
     },
     {
       "id": "utilidades",
       "title": "Multimedia y utilidades",
-      "description": "Aplicaciones esenciales del día a día para reproducción de vídeo, grabación de pantalla y edición rápida de texto.",
+      "description": "Aplicaciones esenciales del día a día para escalado de imágenes con IA, reproducción de vídeo, grabación de pantalla y edición rápida de texto.",
       "items": [
+        {
+          "id": "upscayl",
+          "name": "UpScayl",
+          "description": "Escalador y mejorador de imágenes con inteligencia artificial gratuito y de código abierto.",
+          "repo_url": "https://github.com/upscayl/upscayl",
+          "homepage": "https://upscayl.org",
+          "winget_id": "Upscayl.Upscayl",
+          "detect_paths": ["%PROGRAMFILES%\\Upscayl"],
+          "open_source": true
+        },
         {
           "id": "klite-mega",
           "name": "K-Lite Codec Pack Mega (con Media Player Classic)",

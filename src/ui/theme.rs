@@ -91,6 +91,7 @@ pub fn step_icon(step_id: &str) -> IconName {
         "rustyfiles" => IconName::Folder,
         "artcraft" => IconName::Palette,
         "navegador" => IconName::Globe,
+        "mis-apps" => IconName::Sparkles,
         "utilidades" => IconName::Wrench,
         _ => IconName::Package,
     }
@@ -106,6 +107,7 @@ pub fn step_tint(step_id: &str) -> Hsla {
         "rustyfiles" => rgb(0xfbbf24).into(),
         "artcraft" => rgb(0xf472b6).into(),
         "navegador" => rgb(0x38bdf8).into(),
+        "mis-apps" => rgb(0xc084fc).into(),
         "utilidades" => rgb(0xfb923c).into(),
         _ => rgb(0x94a3b8).into(),
     }

@@ -31,6 +31,8 @@ pub enum DirectInstaller {
         silent_args: Vec<String>,
         #[serde(default)]
         elevate: bool,
+        #[serde(default)]
+        include_prereleases: bool,
     },
 }
 
@@ -71,10 +73,33 @@ pub fn select_github_asset(
     exclude: &[String],
 ) -> Option<(String, String)> {
     let parsed: GithubReleaseResponse = serde_json::from_str(json).ok()?;
+    pick_asset_from_release(parsed, suffix, exclude)
+}
+
+/// Selecciona el primer asset válido recorriendo una lista de releases (útil para prereleases/nightly).
+pub fn select_github_asset_from_list(
+    json: &str,
+    suffix: &str,
+    exclude: &[String],
+) -> Option<(String, String)> {
+    let releases: Vec<GithubReleaseResponse> = serde_json::from_str(json).ok()?;
+    for release in releases {
+        if let Some(found) = pick_asset_from_release(release, suffix, exclude) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn pick_asset_from_release(
+    release: GithubReleaseResponse,
+    suffix: &str,
+    exclude: &[String],
+) -> Option<(String, String)> {
     let suffix_lc = suffix.to_ascii_lowercase();
     let exclude_lc: Vec<String> = exclude.iter().map(|s| s.to_ascii_lowercase()).collect();
 
-    parsed.assets.into_iter().find_map(|asset| {
+    release.assets.into_iter().find_map(|asset| {
         let name_lc = asset.name.to_ascii_lowercase();
         if name_lc.ends_with(&suffix_lc) && exclude_lc.iter().all(|ex| !name_lc.contains(ex)) {
             Some((asset.name, asset.browser_download_url))
@@ -184,8 +209,13 @@ fn run_direct_install(spec: &DirectInstaller) -> Result<u32> {
             exclude_substrings,
             silent_args,
             elevate,
+            include_prereleases,
         } => {
-            let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
+            let api_url = if *include_prereleases {
+                format!("https://api.github.com/repos/{repo}/releases?per_page=10")
+            } else {
+                format!("https://api.github.com/repos/{repo}/releases/latest")
+            };
             let json = agent
                 .get(&api_url)
                 .header("User-Agent", "SetUpper")
@@ -196,10 +226,14 @@ fn run_direct_install(spec: &DirectInstaller) -> Result<u32> {
                 .read_to_string()
                 .context("Error leyendo la respuesta de GitHub Releases")?;
 
-            let (name, url) = select_github_asset(&json, asset_suffix, exclude_substrings)
-                .with_context(|| {
-                    format!("No se encontró instalador '*{asset_suffix}' en {repo}")
-                })?;
+            let selected = if *include_prereleases {
+                select_github_asset_from_list(&json, asset_suffix, exclude_substrings)
+            } else {
+                select_github_asset(&json, asset_suffix, exclude_substrings)
+            };
+            let (name, url) = selected.with_context(|| {
+                format!("No se encontró instalador '*{asset_suffix}' en {repo}")
+            })?;
             let safe_name: String = name
                 .chars()
                 .map(|c| {
@@ -258,6 +292,33 @@ mod tests {
             Some((
                 "rustyfiles-win-Setup.exe".to_string(),
                 "https://example.com/x64.exe".to_string()
+            ))
+        );
+    }
+
+    #[test]
+    fn selects_serein_x64_setup_from_release_list() {
+        let json = r#"[
+            {
+                "assets": [
+                    {
+                        "name": "serein-v1.0.0-nightly-Windows-ARM64-Setup.exe",
+                        "browser_download_url": "https://example.com/serein-arm64.exe"
+                    },
+                    {
+                        "name": "serein-v1.0.0-nightly-Windows-X64-Setup.exe",
+                        "browser_download_url": "https://example.com/serein-x64.exe"
+                    }
+                ]
+            }
+        ]"#;
+        let selected =
+            select_github_asset_from_list(json, "Windows-X64-Setup.exe", &["arm64".to_string()]);
+        assert_eq!(
+            selected,
+            Some((
+                "serein-v1.0.0-nightly-Windows-X64-Setup.exe".to_string(),
+                "https://example.com/serein-x64.exe".to_string()
             ))
         );
     }

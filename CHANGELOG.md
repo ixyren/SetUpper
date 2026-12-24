@@ -3,6 +3,15 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-24
+
+### Añadido
+- Soporte de `include_prereleases` en instaladores de tipo `github_release` para proyectos que publican builds *nightly*/prerelease.
+- Nuevo paso **Tus aplicaciones (ixyren)** con **UpScreen**, **ClipGen Studio**, **DisplayFixed** y **VoiceGen**.
+- Añadidos **Serein** (cliente nativo de Discord en Rust, conectado a sus releases *nightly*) y **Supp** en el paso **Navegador y comunicación**.
+- Añadido **UpScayl** (`Upscayl.Upscayl`) al paso **Multimedia y utilidades**.
+- Catálogo actualizado a **v6** (respalda automáticamente el anterior en `catalog.v5.bak.json`).
+
 ## [0.2.4] - 2026-12-22
 
 ### Añadido

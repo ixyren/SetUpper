@@ -2,7 +2,7 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.2.2)
+## Características (v0.3.0)
 
 - **Flujo guiado paso a paso (timeline)** sin barra lateral ni distracciones: cada paso muestra su descripción, progreso y botones de instalación directa.
 - **Logo e icono propio** incrustado en la interfaz, el ejecutable y el instalador de Velopack.
@@ -16,13 +16,13 @@ Asistente de escritorio en **Rust** para Windows que organiza paso a paso los dr
 - **Catálogo editable con migración automática** en `%APPDATA%\SetUpper\catalog.json` y recarga en caliente con `notify`.
 - **Actualizaciones automáticas** mediante **Velopack** desde GitHub Releases.
 
-## Formato del catálogo (`catalog.json` v4)
+## Formato del catálogo (`catalog.json` v6)
 
-Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo anterior (v1, v2 o v3), SetUpper lo respalda automáticamente en `catalog.v<N>.bak.json` y actualiza al formato v4.
+Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo anterior (v1–v5), SetUpper lo respalda automáticamente en `catalog.v<N>.bak.json` y actualiza al formato v6.
 
 ```json
 {
-  "version": 4,
+  "version": 6,
   "steps": [
     {
       "id": "mi-paso",
@@ -53,7 +53,7 @@ Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\Set
 - `winget_id`: instala mediante `winget`.
 - `installer`: instalador directo opcional cuando no hay paquete en `winget`. Soporta dos modos:
   - `{ "kind": "nvidia_app", "page_url": "...", "fallback_url": "...", "silent_args": ["/s"] }` (elevado con UAC).
-  - `{ "kind": "github_release", "repo": "owner/repo", "asset_suffix": "win-Setup.exe", "exclude_substrings": ["arm64"], "silent_args": ["--silent"], "elevate": false }`.
+  - `{ "kind": "github_release", "repo": "owner/repo", "asset_suffix": "win-Setup.exe", "exclude_substrings": ["arm64"], "silent_args": ["--silent"], "elevate": false, "include_prereleases": false }`.
 - `gpu_vendor`: opcional (`"nvidia"` o `"amd"`); oculta el item si tu GPU es del otro fabricante.
 - `confirm_message`: texto opcional que muestra un diálogo de advertencia (**Cancelar** / **Continuar e instalar**) antes de iniciar la instalación y excluye ese item de *Instalar paso* / *Instalar todo*.
 - `open_source`: muestra el badge *Open source* cuando es `true`.

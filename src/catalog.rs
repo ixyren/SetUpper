@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const CATALOG_VERSION: u32 = 5;
+pub const CATALOG_VERSION: u32 = 6;
 pub const DEFAULT_CATALOG_JSON: &str = include_str!("../assets/catalog.default.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -285,9 +285,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_catalog_has_eight_ordered_steps_and_all_vcredist() {
+    fn default_catalog_has_nine_ordered_steps_and_all_vcredist() {
         let cat = Catalog::default_catalog();
-        assert_eq!(cat.version, 5);
+        assert_eq!(cat.version, 6);
 
         let ids: Vec<&str> = cat.steps.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(
@@ -300,6 +300,7 @@ mod tests {
                 "rustyfiles",
                 "artcraft",
                 "navegador",
+                "mis-apps",
                 "utilidades"
             ]
         );
@@ -385,7 +386,33 @@ mod tests {
         assert!(needs_migration(&v4));
 
         let v5: Value = serde_json::from_str(r#"{"version": 5, "steps": []}"#).unwrap();
-        assert!(!needs_migration(&v5));
+        assert!(needs_migration(&v5));
+
+        let v6: Value = serde_json::from_str(r#"{"version": 6, "steps": []}"#).unwrap();
+        assert!(!needs_migration(&v6));
+    }
+
+    #[test]
+    fn catalog_includes_new_requested_apps() {
+        let cat = Catalog::default_catalog();
+        let upscayl = cat.find_item("upscayl").unwrap();
+        assert_eq!(upscayl.winget_id.as_deref(), Some("Upscayl.Upscayl"));
+
+        for id in ["serein", "supp", "upscreen", "clipgen-studio", "displayfixed"] {
+            let item = cat.find_item(id).unwrap();
+            assert!(item.is_installable(), "{id} debe ser instalable");
+            assert!(matches!(
+                item.installer,
+                Some(DirectInstaller::GithubRelease { .. })
+            ));
+        }
+
+        let voicegen = cat.find_item("voicegen").unwrap();
+        assert!(!voicegen.is_installable());
+        assert_eq!(
+            voicegen.download_url.as_deref(),
+            Some("https://github.com/ixyren/VoiceGen/releases")
+        );
     }
 
     #[test]
