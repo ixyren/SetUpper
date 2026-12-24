@@ -3,6 +3,12 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.8.3] - 2026-12-24
+
+### Mejorado
+- **Ventana de seleccionados con fondo oscuro sólido y borde definido**, padding y sombra propia para destacar limpiamente sobre el catálogo.
+- **Scroll smooth real a VSync** dentro de la lista de seleccionados (`window.on_next_frame` con amortiguación exponencial), sin propagar la rueda al scroll principal.
+
 ## [0.8.2] - 2026-12-24
 
 ### Mejorado

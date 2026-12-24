@@ -110,6 +110,9 @@ pub struct SetUpperApp {
     setup_list_collapsing: bool,
     setup_list_epoch: u64,
     setup_list_scroll_handle: ScrollHandle,
+    setup_list_scroll_target: f32,
+    setup_list_scroll_active: bool,
+    setup_list_scroll_last: Option<Instant>,
     pending_toasts: Vec<(bool, String, String)>,
     _watcher: Option<CatalogWatcher>,
 }
@@ -201,6 +204,9 @@ impl SetUpperApp {
             setup_list_collapsing: false,
             setup_list_epoch: 0,
             setup_list_scroll_handle: ScrollHandle::new(),
+            setup_list_scroll_target: 0.0,
+            setup_list_scroll_active: false,
+            setup_list_scroll_last: None,
             pending_toasts: Vec::new(),
             _watcher: watcher,
         };
@@ -1067,6 +1073,75 @@ impl SetUpperApp {
             if keep_going {
                 let _ = weak.update(cx, |app, cx| {
                     app.schedule_scroll_frame(window, cx);
+                });
+            }
+        });
+    }
+
+    fn handle_setup_list_wheel(
+        &mut self,
+        event: &ScrollEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let delta_y: f32 = event.delta.pixel_delta(px(30.0)).y.into();
+        if delta_y.abs() < 0.1 {
+            return;
+        }
+        let max_y: f32 = self.setup_list_scroll_handle.max_offset().y.into();
+        if max_y <= 0.0 {
+            return;
+        }
+        let current_y: f32 = (-self.setup_list_scroll_handle.offset().y).into();
+        if !self.setup_list_scroll_active {
+            self.setup_list_scroll_target = current_y.clamp(0.0, max_y);
+        }
+        self.setup_list_scroll_target =
+            (self.setup_list_scroll_target - delta_y * 1.35).clamp(0.0, max_y);
+
+        if !self.setup_list_scroll_active {
+            self.setup_list_scroll_active = true;
+            self.setup_list_scroll_last = Some(Instant::now());
+            self.schedule_setup_list_scroll_frame(window, cx);
+        }
+    }
+
+    fn schedule_setup_list_scroll_frame(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let weak = cx.entity().downgrade();
+        window.on_next_frame(move |window, cx| {
+            let mut keep_going = false;
+            let _ = weak.update(cx, |app, cx| {
+                let now = Instant::now();
+                let dt = app
+                    .setup_list_scroll_last
+                    .map(|prev| now.duration_since(prev).as_secs_f32())
+                    .unwrap_or(1.0 / 120.0)
+                    .clamp(0.001, 0.05);
+                app.setup_list_scroll_last = Some(now);
+
+                let max_y: f32 = app.setup_list_scroll_handle.max_offset().y.into();
+                let cur: f32 = (-app.setup_list_scroll_handle.offset().y).into();
+                let target = app.setup_list_scroll_target.clamp(0.0, max_y);
+                let diff = target - cur;
+
+                if diff.abs() < 0.35 {
+                    app.setup_list_scroll_handle
+                        .set_offset(point(px(0.0), -px(target)));
+                    app.setup_list_scroll_active = false;
+                    app.setup_list_scroll_last = None;
+                    cx.notify();
+                } else {
+                    let alpha = 1.0 - (-14.0 * dt).exp();
+                    let next = cur + diff * alpha;
+                    app.setup_list_scroll_handle
+                        .set_offset(point(px(0.0), -px(next)));
+                    keep_going = true;
+                    cx.notify();
+                }
+            });
+            if keep_going {
+                let _ = weak.update(cx, |app, cx| {
+                    app.schedule_setup_list_scroll_frame(window, cx);
                 });
             }
         });
@@ -2038,7 +2113,13 @@ impl Render for SetUpperApp {
                                 .track_scroll(&self.setup_list_scroll_handle)
                                 .child(
                                     div()
+                                        .id("setup-list-scroll-content")
                                         .w_full()
+                                        .min_h_full()
+                                        .on_scroll(cx.listener(|this, ev, window, cx| {
+                                            cx.stop_propagation();
+                                            this.handle_setup_list_wheel(ev, window, cx);
+                                        }))
                                         .flex()
                                         .flex_col()
                                         .gap_1p5()
@@ -2060,7 +2141,6 @@ impl Render for SetUpperApp {
                         .hover(|s| s.bg(Palette::danger_pastel_hover()))
                         .border_1()
                         .border_color(Palette::danger_pastel_border())
-                        .shadow(chip_shadow)
                         .flex()
                         .items_center()
                         .gap_2()
@@ -2079,9 +2159,15 @@ impl Render for SetUpperApp {
                             this.clear_all_selections(cx);
                         }));
 
-                    let est_h = (total_sel as f32 * 34.0).min(240.0) + 48.0;
+                    let est_h = (total_sel as f32 * 34.0).min(240.0) + 64.0;
                     let list_inner = div()
                         .w_full()
+                        .p_2()
+                        .rounded(px(3.0))
+                        .bg(Palette::header())
+                        .border_1()
+                        .border_color(Palette::border_strong())
+                        .shadow(btn_shadow.clone())
                         .flex()
                         .flex_col()
                         .gap_1p5()
