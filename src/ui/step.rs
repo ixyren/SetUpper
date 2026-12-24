@@ -10,13 +10,14 @@ use gpui_kit::{
     component::{
         Disableable, Icon,
         button::{Button, ButtonVariants},
+        checkbox::Checkbox,
         spinner::Spinner,
     },
     div, ease_out_quint, hsla, img, point,
     prelude::FluentBuilder,
     px,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 pub struct StepViewProps<'a> {
@@ -28,6 +29,7 @@ pub struct StepViewProps<'a> {
     pub is_completed: bool,
     pub is_download_only: bool,
     pub is_expanded: bool,
+    pub is_collapsing: bool,
     pub installed_count: usize,
     pub installable_count: usize,
     pub pending_in_step: usize,
@@ -36,6 +38,7 @@ pub struct StepViewProps<'a> {
     pub anim_epoch: u64,
     pub expand_epoch: u64,
     pub statuses: &'a HashMap<String, InstallStatus>,
+    pub selected_apps: &'a HashSet<String>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -46,6 +49,7 @@ pub fn render_step<V: 'static>(
     on_install_step: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
     on_install_item: impl Fn(&mut V, String, &mut Window, &mut Context<V>) + Copy + 'static,
     on_open_url: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
+    on_toggle_select_app: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let step_id = props.step.id.clone();
     let step_id_toggle = step_id.clone();
@@ -280,7 +284,7 @@ pub fn render_step<V: 'static>(
                 .child(Icon::new(chevron).text_color(Palette::text_subtle())),
         );
 
-    let body = if props.is_expanded {
+    let body = if props.is_expanded || props.is_collapsing {
         let mut rows: Vec<AnyElement> = Vec::with_capacity(props.visible_items.len() + 1);
         if show_batch_btn && props.compact {
             let sid = props.step.id.clone();
@@ -310,34 +314,57 @@ pub fn render_step<V: 'static>(
                 .get(&item.id)
                 .cloned()
                 .unwrap_or(InstallStatus::Idle);
+            let is_selected = props.selected_apps.contains(&item.id);
             rows.push(render_item_row(
                 &props.step.id,
                 item,
                 &status,
+                is_selected,
                 props.compact,
                 item_idx + 1 == items_len,
                 props.gpu,
                 cx,
                 on_install_item,
                 on_open_url,
+                on_toggle_select_app,
             ));
         }
 
-        Some(
-            div()
-                .id(SharedString::from(format!("body-wrap-{}", props.step.id)))
-                .border_t_1()
-                .border_color(Palette::border())
-                .bg(Palette::row_bg())
-                .flex()
-                .flex_col()
-                .children(rows)
-                .with_animation(
-                    SharedString::from(format!("body-{}-{}", props.step.id, props.expand_epoch)),
-                    Animation::new(Duration::from_millis(280)).with_easing(ease_out_quint()),
-                    |el, delta| el.opacity(delta).mt(px((1.0 - delta) * 8.0)),
-                ),
-        )
+        let est_h = (rows.len() as f32 * 96.0 + 60.0).max(220.0);
+        let body_inner = div()
+            .id(SharedString::from(format!("body-wrap-{}", props.step.id)))
+            .border_t_1()
+            .border_color(Palette::border())
+            .bg(Palette::row_bg())
+            .flex()
+            .flex_col()
+            .children(rows);
+
+        Some(if props.is_collapsing {
+            body_inner.with_animation(
+                SharedString::from(format!("body-close-{}-{}", props.step.id, props.expand_epoch)),
+                Animation::new(Duration::from_millis(220)).with_easing(ease_out_quint()),
+                move |el, delta| {
+                    let remain = (1.0 - delta).clamp(0.0, 1.0);
+                    el.opacity(remain)
+                        .max_h(px((remain * est_h).max(0.0)))
+                        .overflow_hidden()
+                },
+            )
+        } else {
+            body_inner.with_animation(
+                SharedString::from(format!("body-{}-{}", props.step.id, props.expand_epoch)),
+                Animation::new(Duration::from_millis(260)).with_easing(ease_out_quint()),
+                move |el, delta| {
+                    let base = el.opacity(delta).mt(px((1.0 - delta) * 6.0));
+                    if delta < 0.99 {
+                        base.max_h(px((delta * est_h).max(0.0))).overflow_hidden()
+                    } else {
+                        base
+                    }
+                },
+            )
+        })
     } else {
         None
     };
@@ -389,14 +416,17 @@ fn render_item_row<V: 'static>(
     step_id: &str,
     item: &Item,
     status: &InstallStatus,
+    is_selected: bool,
     compact: bool,
     is_last_row: bool,
     gpu: GpuVendor,
     cx: &mut Context<V>,
     on_install_item: impl Fn(&mut V, String, &mut Window, &mut Context<V>) + Copy + 'static,
     on_open_url: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
+    on_toggle_select_app: impl Fn(&mut V, String, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let item_id = item.id.clone();
+    let item_id_sel = item.id.clone();
     let repo_url = item.repo_url.clone();
     let primary_link = item.primary_link().map(str::to_string);
     let is_installable = item.is_installable();
@@ -662,7 +692,11 @@ fn render_item_row<V: 'static>(
     let row = div()
         .px_4()
         .py_3()
-        .bg(Palette::row_bg())
+        .bg(if is_selected {
+            Palette::surface_current()
+        } else {
+            Palette::row_bg()
+        })
         .hover(|s| s.bg(Palette::row_hover()))
         .when(!is_last_row, |d| {
             d.border_b_1().border_color(Palette::border())
@@ -682,6 +716,19 @@ fn render_item_row<V: 'static>(
             .flex()
             .items_start()
             .gap_3()
+            .child(
+                div()
+                    .pt(px(9.0))
+                    .flex_shrink_0()
+                    .child(
+                        Checkbox::new(SharedString::from(format!("sel-app-{}", item.id)))
+                            .checked(is_selected)
+                            .disabled(is_busy)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                on_toggle_select_app(this, item_id_sel.clone(), cx);
+                            })),
+                    ),
+            )
             .child(icon_badge)
             .child(info),
     )

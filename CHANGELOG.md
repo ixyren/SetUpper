@@ -3,6 +3,12 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-12-24
+
+### Añadido
+- **Botón flotante animado `SETUP →`** en la esquina inferior derecha: al marcar programas, *tweaks* o apps *bloatware* con sus casillas, va apilando encima cada elemento seleccionado con animación individual de entrada (botón `×` para quitar cada chip y botón *Limpiar*). Al pulsar **`SETUP →`**, encola todas las apps instalables, abre las páginas de descarga manual y aplica los tweaks/bloatware seleccionados en lote con notificación resumen y campanita final.
+- **Animación al contraer y desplegar categorías:** tanto los pasos del catálogo como el apartado *Tweaks* animan suavemente su altura y opacidad (`ease_out_quint`, `220 ms` al contraer / `260 ms` al expandir) con control de época para evitar cortes si se pulsan rápido.
+
 ## [0.7.0] - 2026-12-24
 
 ### Añadido

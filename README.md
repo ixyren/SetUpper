@@ -2,7 +2,10 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.7.0)
+## Características (v0.8.0)
+
+- **Selección múltiple y botón flotante `SETUP →`** con pila animada de programas, *tweaks* y apps *bloatware* seleccionados encima del botón para aplicar todo en una sola acción.
+- **Animación fluida al expandir y contraer categorías** (apps y *Tweaks*) con opacidad y altura interpoladas (`ease_out_quint`).
 
 - **Búsqueda en tiempo real y filtro por categorías** en la cabecera, con despliegue automático de coincidencias y popover para filtrar cualquier categoría o *Tweaks*.
 - **Tweaks y optimización de Windows**: plan de energía *Alto rendimiento*, hibernación, tiempos de suspensión y apagado de pantalla (CA), aceleración del ratón, telemetría básica y desinstalación selectiva de 20 apps bloatware.

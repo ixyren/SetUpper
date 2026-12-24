@@ -26,12 +26,35 @@ const TIMEOUT_OPTIONS: &[(u32, &str)] = &[
     (120, "120 min"),
 ];
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TweakOption {
+    HighPerformance,
+    DisableHibernation,
+    DisableSleepAndMonitor,
+    DisableMouseAccel,
+    DisableTelemetry,
+}
+
+impl TweakOption {
+    pub fn label(&self) -> &'static str {
+        match self {
+            TweakOption::HighPerformance => "Alto rendimiento",
+            TweakOption::DisableHibernation => "Desactivar hibernación",
+            TweakOption::DisableSleepAndMonitor => "Nunca suspender / pantalla",
+            TweakOption::DisableMouseAccel => "Sin aceleración ratón",
+            TweakOption::DisableTelemetry => "Desactivar telemetría",
+        }
+    }
+}
+
 pub struct TweaksViewProps<'a> {
     pub snapshot: &'a TweakSnapshot,
     pub selected_bloatware: &'a HashSet<String>,
+    pub selected_tweaks: &'a HashSet<TweakOption>,
     pub busy: bool,
     pub busy_label: Option<&'a str>,
     pub is_expanded: bool,
+    pub is_collapsing: bool,
     pub is_last: bool,
     pub compact: bool,
     pub anim_epoch: u64,
@@ -40,7 +63,7 @@ pub struct TweaksViewProps<'a> {
 }
 
 #[derive(Clone)]
-pub struct TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11> {
+pub struct TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12> {
     pub on_toggle_expand: F1,
     pub on_set_power_plan: F2,
     pub on_set_hibernation: F3,
@@ -52,6 +75,7 @@ pub struct TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11> {
     pub on_select_all_bloatware: F9,
     pub on_clear_bloatware: F10,
     pub on_remove_bloatware: F11,
+    pub on_toggle_select_tweak: F12,
 }
 
 fn matches_query(q: &str, haystack: &[&str]) -> bool {
@@ -128,10 +152,10 @@ fn status_badge(label: impl Into<SharedString>, active: bool) -> AnyElement {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn render_tweaks_section<V, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11>(
+pub fn render_tweaks_section<V, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12>(
     props: TweaksViewProps<'_>,
     cx: &mut Context<V>,
-    cb: TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11>,
+    cb: TweaksCallbacks<F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12>,
 ) -> AnyElement
 where
     V: 'static,
@@ -146,6 +170,7 @@ where
     F9: Fn(&mut V, &mut Context<V>) + Copy + 'static,
     F10: Fn(&mut V, &mut Context<V>) + Copy + 'static,
     F11: Fn(&mut V, &mut Window, &mut Context<V>) + Copy + 'static,
+    F12: Fn(&mut V, TweakOption, &mut Context<V>) + Copy + 'static,
 {
     let q = props.search_query.trim().to_ascii_lowercase();
     let applied = props.snapshot.applied_count();
@@ -360,12 +385,13 @@ where
                 .child(Icon::new(chevron).text_color(Palette::text_subtle())),
         );
 
-    let body = if props.is_expanded {
+    let body = if props.is_expanded || props.is_collapsing {
         let mut rows: Vec<AnyElement> = Vec::new();
         let show_all_header = q.is_empty()
             || ["tweaks", "optimizacion", "optimización", "windows"]
                 .iter()
                 .any(|t| t.contains(&q));
+        let on_sel_tweak = cb.on_toggle_select_tweak;
 
         // 1. Plan de energía
         if show_all_header
@@ -389,9 +415,16 @@ where
                 .as_ref()
                 .map(PowerPlanKind::label)
                 .unwrap_or_else(|| "Desconocido".to_string());
+            let is_sel = props.selected_tweaks.contains(&TweakOption::HighPerformance);
             let on_plan = cb.on_set_power_plan;
             rows.push(
                 tweak_row(
+                    "sel-tweak-plan",
+                    is_sel,
+                    props.busy,
+                    cx.listener(move |this, _, _, cx| {
+                        on_sel_tweak(this, TweakOption::HighPerformance, cx);
+                    }),
                     IconName::Zap,
                     "Plan de energía: Alto rendimiento",
                     "Evita que Windows reduzca frecuencias de CPU y ahorre energía agresivamente.",
@@ -439,8 +472,17 @@ where
                 Some(true) => "Activada",
                 None => "Sin datos",
             };
+            let is_sel = props
+                .selected_tweaks
+                .contains(&TweakOption::DisableHibernation);
             let on_hib = cb.on_set_hibernation;
             rows.push(tweak_row(
+                "sel-tweak-hib",
+                is_sel,
+                props.busy,
+                cx.listener(move |this, _, _, cx| {
+                    on_sel_tweak(this, TweakOption::DisableHibernation, cx);
+                }),
                 IconName::HardDrive,
                 "Hibernación del sistema",
                 "Ejecuta powercfg /h off (requiere UAC) para desactivar la hibernación y liberar espacio de hiberfil.sys.",
@@ -473,6 +515,9 @@ where
         {
             let sleep_cur = props.snapshot.standby_timeout_ac_min;
             let mon_cur = props.snapshot.monitor_timeout_ac_min;
+            let is_sel = props
+                .selected_tweaks
+                .contains(&TweakOption::DisableSleepAndMonitor);
             let on_sleep = cb.on_set_standby_timeout;
             let on_mon = cb.on_set_monitor_timeout;
 
@@ -502,7 +547,11 @@ where
                 div()
                     .px_4()
                     .py_3()
-                    .bg(Palette::row_bg())
+                    .bg(if is_sel {
+                        Palette::surface_current()
+                    } else {
+                        Palette::row_bg()
+                    })
                     .border_b_1()
                     .border_color(Palette::border())
                     .flex()
@@ -513,6 +562,23 @@ where
                             .flex()
                             .items_start()
                             .gap_3()
+                            .child(
+                                div()
+                                    .pt(px(9.0))
+                                    .flex_shrink_0()
+                                    .child(
+                                        Checkbox::new("sel-tweak-sleep")
+                                            .checked(is_sel)
+                                            .disabled(props.busy)
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                on_sel_tweak(
+                                                    this,
+                                                    TweakOption::DisableSleepAndMonitor,
+                                                    cx,
+                                                );
+                                            })),
+                                    ),
+                            )
                             .child(icon_box(IconName::Monitor))
                             .child(
                                 div()
@@ -553,7 +619,7 @@ where
                     )
                     .child(
                         div()
-                            .pl(px(48.0))
+                            .pl(px(76.0))
                             .flex()
                             .flex_col()
                             .gap_2()
@@ -597,8 +663,17 @@ where
             || matches_query(&q, &["aceleración", "aceleracion", "ratón", "raton", "mouse"])
         {
             let accel_off = props.snapshot.mouse_accel_disabled;
+            let is_sel = props
+                .selected_tweaks
+                .contains(&TweakOption::DisableMouseAccel);
             let on_mouse = cb.on_set_mouse_accel;
             rows.push(tweak_row(
+                "sel-tweak-mouse",
+                is_sel,
+                props.busy,
+                cx.listener(move |this, _, _, cx| {
+                    on_sel_tweak(this, TweakOption::DisableMouseAccel, cx);
+                }),
                 IconName::Mouse,
                 "Aceleración del ratón",
                 "Desactiva «Mejorar la precisión del puntero» en HKCU y aplica el cambio al instante con SystemParametersInfoW.",
@@ -623,8 +698,17 @@ where
             || matches_query(&q, &["telemetría", "telemetria", "diagtrack", "privacidad"])
         {
             let tel_off = props.snapshot.telemetry_disabled;
+            let is_sel = props
+                .selected_tweaks
+                .contains(&TweakOption::DisableTelemetry);
             let on_tel = cb.on_set_telemetry;
             rows.push(tweak_row(
+                "sel-tweak-telemetry",
+                is_sel,
+                props.busy,
+                cx.listener(move |this, _, _, cx| {
+                    on_sel_tweak(this, TweakOption::DisableTelemetry, cx);
+                }),
                 IconName::Shield,
                 "Telemetría básica de Windows",
                 "Ajusta AllowTelemetry a 0, deshabilita publicidad por directiva y detiene los servicios DiagTrack y dmwappushservice (requiere UAC).",
@@ -855,21 +939,41 @@ where
             );
         }
 
-        Some(
-            div()
-                .id("body-wrap-tweaks")
-                .border_t_1()
-                .border_color(Palette::border())
-                .bg(Palette::row_bg())
-                .flex()
-                .flex_col()
-                .children(rows)
-                .with_animation(
-                    SharedString::from(format!("body-tweaks-{}", props.expand_epoch)),
-                    Animation::new(Duration::from_millis(260)).with_easing(ease_out_quint()),
-                    |el, delta| el.opacity(delta).mt(px((1.0 - delta) * 6.0)),
-                ),
-        )
+        let est_h = (rows.len() as f32 * 140.0 + 700.0).max(900.0);
+        let body_inner = div()
+            .id("body-wrap-tweaks")
+            .border_t_1()
+            .border_color(Palette::border())
+            .bg(Palette::row_bg())
+            .flex()
+            .flex_col()
+            .children(rows);
+
+        Some(if props.is_collapsing {
+            body_inner.with_animation(
+                SharedString::from(format!("body-tweaks-close-{}", props.expand_epoch)),
+                Animation::new(Duration::from_millis(220)).with_easing(ease_out_quint()),
+                move |el, delta| {
+                    let remain = (1.0 - delta).clamp(0.0, 1.0);
+                    el.opacity(remain)
+                        .max_h(px((remain * est_h).max(0.0)))
+                        .overflow_hidden()
+                },
+            )
+        } else {
+            body_inner.with_animation(
+                SharedString::from(format!("body-tweaks-{}", props.expand_epoch)),
+                Animation::new(Duration::from_millis(260)).with_easing(ease_out_quint()),
+                move |el, delta| {
+                    let base = el.opacity(delta).mt(px((1.0 - delta) * 6.0));
+                    if delta < 0.99 {
+                        base.max_h(px((delta * est_h).max(0.0))).overflow_hidden()
+                    } else {
+                        base
+                    }
+                },
+            )
+        })
     } else {
         None
     };
@@ -931,7 +1035,12 @@ fn icon_box(icon: IconName) -> AnyElement {
         .into_any_element()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn tweak_row(
+    checkbox_id: &'static str,
+    is_selected: bool,
+    disabled: bool,
+    on_toggle_select: impl Fn(&bool, &mut Window, &mut gpui_kit::App) + 'static,
     icon: IconName,
     title: &str,
     description: &str,
@@ -942,7 +1051,11 @@ fn tweak_row(
     let row = div()
         .px_4()
         .py_3()
-        .bg(Palette::row_bg())
+        .bg(if is_selected {
+            Palette::surface_current()
+        } else {
+            Palette::row_bg()
+        })
         .hover(|s| s.bg(Palette::row_hover()))
         .border_b_1()
         .border_color(Palette::border())
@@ -961,6 +1074,14 @@ fn tweak_row(
             .flex()
             .items_start()
             .gap_3()
+            .child(
+                div().pt(px(9.0)).flex_shrink_0().child(
+                    Checkbox::new(checkbox_id)
+                        .checked(is_selected)
+                        .disabled(disabled)
+                        .on_click(on_toggle_select),
+                ),
+            )
             .child(icon_box(icon))
             .child(
                 div()
