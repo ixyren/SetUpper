@@ -7,31 +7,34 @@ use super::{
 use crate::catalog::{self, Catalog};
 use crate::gpu::{self, GpuVendor};
 use crate::installed;
-use crate::installer::{self, InstallOutcome, InstallStatus};
+use crate::installer::{
+    self, ActivityPhase, ActivitySlot, ActivityUpdate, InstallOutcome, InstallStatus,
+};
 use crate::sound;
 use crate::updater::{self, AvailableUpdate};
 use crate::watcher::CatalogWatcher;
 use crate::winshell;
 use gpui_kit::{
     Animation, AnimationExt, Context, FontWeight, Image, ImageFormat, InteractiveElement,
-    IntoElement, ParentElement, Render, ScrollEvent, ScrollHandle,
-    StatefulInteractiveElement, Styled, Window,
+    IntoElement, ParentElement, Render, ScrollEvent, ScrollHandle, StatefulInteractiveElement,
+    Styled, Window,
     assets::IconName,
     component::{
         Icon, TitleBar, WindowExt,
         button::{Button, ButtonVariants},
         dialog::{DialogAction, DialogClose, DialogFooter},
         notification::Notification,
-        scroll::ScrollableElement,
+        scroll::Scrollbar,
+        spinner::Spinner,
     },
-    div, ease_out_quint, img, point,
+    div, ease_in_out, ease_out_quint, img, linear_color_stop, linear_gradient, point,
     prelude::FluentBuilder,
-    px,
+    px, relative,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 const LOGO_SVG: &[u8] = include_bytes!("../../assets/logo.svg");
 
@@ -61,6 +64,9 @@ pub struct SetUpperApp {
     scroll_handle: ScrollHandle,
     smooth_scroll_target: f32,
     smooth_scroll_active: bool,
+    smooth_scroll_last: Option<Instant>,
+    activity_slot: ActivitySlot,
+    current_activity: Option<ActivityUpdate>,
     pending_toasts: Vec<(bool, String, String)>,
     _watcher: Option<CatalogWatcher>,
 }
@@ -112,6 +118,9 @@ impl SetUpperApp {
             scroll_handle: ScrollHandle::new(),
             smooth_scroll_target: 0.0,
             smooth_scroll_active: false,
+            smooth_scroll_last: None,
+            activity_slot: Arc::new(Mutex::new(None)),
+            current_activity: None,
             pending_toasts: Vec::new(),
             _watcher: watcher,
         };
@@ -387,8 +396,13 @@ impl SetUpperApp {
         cx.notify();
     }
 
-    fn handle_smooth_wheel(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
-        let delta_y: f32 = event.delta.pixel_delta(px(26.0)).y.into();
+    fn handle_smooth_wheel(
+        &mut self,
+        event: &ScrollEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let delta_y: f32 = event.delta.pixel_delta(px(30.0)).y.into();
         if delta_y.abs() < 0.1 {
             return;
         }
@@ -400,43 +414,53 @@ impl SetUpperApp {
         if !self.smooth_scroll_active {
             self.smooth_scroll_target = current_y.clamp(0.0, max_y);
         }
-        // Un pequeño multiplicador hace el desplazamiento con rueda ágil y suave
         self.smooth_scroll_target = (self.smooth_scroll_target - delta_y * 1.15).clamp(0.0, max_y);
 
-        if self.smooth_scroll_active {
-            return;
+        if !self.smooth_scroll_active {
+            self.smooth_scroll_active = true;
+            self.smooth_scroll_last = Some(Instant::now());
+            self.schedule_scroll_frame(window, cx);
         }
-        self.smooth_scroll_active = true;
-        cx.spawn(async move |this, cx| {
-            loop {
-                cx.background_executor()
-                    .timer(Duration::from_millis(16))
-                    .await;
-                let keep_going = this
-                    .update(cx, |app, cx| {
-                        let max_y: f32 = app.scroll_handle.max_offset().y.into();
-                        let cur: f32 = (-app.scroll_handle.offset().y).into();
-                        let target = app.smooth_scroll_target.clamp(0.0, max_y);
-                        let diff = target - cur;
-                        if diff.abs() < 0.6 {
-                            app.scroll_handle.set_offset(point(px(0.0), -px(target)));
-                            app.smooth_scroll_active = false;
-                            cx.notify();
-                            false
-                        } else {
-                            let next = cur + diff * 0.24;
-                            app.scroll_handle.set_offset(point(px(0.0), -px(next)));
-                            cx.notify();
-                            true
-                        }
-                    })
-                    .unwrap_or(false);
-                if !keep_going {
-                    break;
+    }
+
+    fn schedule_scroll_frame(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let weak = cx.entity().downgrade();
+        window.on_next_frame(move |window, cx| {
+            let mut keep_going = false;
+            let _ = weak.update(cx, |app, cx| {
+                let now = Instant::now();
+                let dt = app
+                    .smooth_scroll_last
+                    .map(|prev| now.duration_since(prev).as_secs_f32())
+                    .unwrap_or(1.0 / 120.0)
+                    .clamp(0.001, 0.05);
+                app.smooth_scroll_last = Some(now);
+
+                let max_y: f32 = app.scroll_handle.max_offset().y.into();
+                let cur: f32 = (-app.scroll_handle.offset().y).into();
+                let target = app.smooth_scroll_target.clamp(0.0, max_y);
+                let diff = target - cur;
+
+                if diff.abs() < 0.45 {
+                    app.scroll_handle.set_offset(point(px(0.0), -px(target)));
+                    app.smooth_scroll_active = false;
+                    app.smooth_scroll_last = None;
+                    cx.notify();
+                } else {
+                    // Amortiguación exponencial independiente de los Hz del monitor (60/120/144/240 Hz)
+                    let alpha = 1.0 - (-18.0 * dt).exp();
+                    let next = cur + diff * alpha;
+                    app.scroll_handle.set_offset(point(px(0.0), -px(next)));
+                    keep_going = true;
+                    cx.notify();
                 }
+            });
+            if keep_going {
+                let _ = weak.update(cx, |app, cx| {
+                    app.schedule_scroll_frame(window, cx);
+                });
             }
-        })
-        .detach();
+        });
     }
 
     fn open_url(&mut self, url: String, cx: &mut Context<Self>) {
@@ -688,13 +712,58 @@ impl SetUpperApp {
         self.installing_active = true;
         self.statuses
             .insert(next_id.clone(), InstallStatus::Installing);
+        let initial_activity = ActivityUpdate {
+            item_name: item_name.clone(),
+            phase: ActivityPhase::Resolving,
+            detail: None,
+            progress: None,
+            downloaded_bytes: 0,
+            total_bytes: None,
+            speed_bps: None,
+        };
+        installer::publish_activity(&self.activity_slot, initial_activity.clone());
+        self.current_activity = Some(initial_activity);
         cx.notify();
+
+        let slot_for_worker = self.activity_slot.clone();
+        let slot_for_poll = self.activity_slot.clone();
+        let name_for_worker = item_name.clone();
+
+        // Sondeo ligero solo mientras hay instalación activa para reflejar fase/velocidad/progreso
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(110))
+                    .await;
+                let keep_going = this
+                    .update(cx, |app, cx| {
+                        if !app.installing_active {
+                            return false;
+                        }
+                        if let Ok(guard) = slot_for_poll.lock() {
+                            app.current_activity = guard.clone();
+                        }
+                        cx.notify();
+                        true
+                    })
+                    .unwrap_or(false);
+                if !keep_going {
+                    break;
+                }
+            }
+        })
+        .detach();
 
         cx.spawn(async move |this, cx| {
             let outcome = cx
                 .background_executor()
                 .spawn(async move {
-                    installer::install_item(winget_id.as_deref(), direct_installer.as_ref())
+                    installer::install_item(
+                        &name_for_worker,
+                        winget_id.as_deref(),
+                        direct_installer.as_ref(),
+                        &slot_for_worker,
+                    )
                 })
                 .await;
 
@@ -713,6 +782,10 @@ impl SetUpperApp {
                 };
                 app.statuses.insert(next_id.clone(), status);
                 app.installing_active = false;
+                app.current_activity = None;
+                if let Ok(mut guard) = app.activity_slot.lock() {
+                    *guard = None;
+                }
                 app.update_progress_animation();
 
                 if succeeded
@@ -929,28 +1002,218 @@ impl Render for SetUpperApp {
                 ));
             }
 
-            let queue_len = self.install_queue.len() + usize::from(self.installing_active);
             let gpu_label = match self.gpu {
                 GpuVendor::Unknown => "GPU no detectada".to_string(),
                 v => format!("GPU: {}", v.label()),
             };
 
-            div()
+            let status_bar = {
+                let queue_len = self.install_queue.len();
+                let left_and_progress = if let Some(act) = &self.current_activity {
+                    let phase_text = match &act.detail {
+                        Some(d) if !compact && !d.is_empty() => {
+                            format!("{} {} ({})", act.phase.verb_es(), act.item_name, d)
+                        }
+                        _ => format!("{} {}...", act.phase.verb_es(), act.item_name),
+                    };
+                    let pct_text = act
+                        .progress
+                        .map(|p| format!("{}%", (p * 100.0).round() as u32));
+                    let bytes_text = match (act.downloaded_bytes, act.total_bytes) {
+                        (dl, Some(tot)) if tot > 0 => Some(format!(
+                            "{} / {}",
+                            installer::format_bytes(dl),
+                            installer::format_bytes(tot)
+                        )),
+                        (dl, None) if dl > 0 => Some(installer::format_bytes(dl)),
+                        _ => None,
+                    };
+                    let speed_text = act.speed_bps.map(installer::format_speed);
+
+                    let bar_inner = if let Some(p) = act.progress {
+                        div()
+                            .h_full()
+                            .w(relative(p.clamp(0.0, 1.0)))
+                            .rounded_full()
+                            .bg(linear_gradient(
+                                90.0,
+                                linear_color_stop(Palette::accent(), 0.0),
+                                linear_color_stop(Palette::accent_purple(), 1.0),
+                            ))
+                            .into_any_element()
+                    } else {
+                        div()
+                            .relative()
+                            .w_full()
+                            .h_full()
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top_0()
+                                    .h_full()
+                                    .w(relative(0.36))
+                                    .rounded_full()
+                                    .bg(linear_gradient(
+                                        90.0,
+                                        linear_color_stop(Palette::accent(), 0.0),
+                                        linear_color_stop(Palette::accent_purple(), 1.0),
+                                    ))
+                                    .with_animation(
+                                        "status-indeterminate",
+                                        Animation::new(Duration::from_millis(1100))
+                                            .repeat()
+                                            .with_easing(ease_in_out),
+                                        |el, delta| {
+                                            let left = -0.36 + delta * 1.36;
+                                            el.left(relative(left))
+                                        },
+                                    ),
+                            )
+                            .into_any_element()
+                    };
+
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .w_full()
+                        .gap_3()
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .min_w_0()
+                                .child(Spinner::new().color(Palette::accent()))
+                                .child(
+                                    div()
+                                        .text_color(Palette::text())
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .truncate()
+                                        .child(phase_text),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_3()
+                                .flex_shrink_0()
+                                .when(!compact, |d| {
+                                    d.child(
+                                        div()
+                                            .w(px(140.0))
+                                            .h(px(4.0))
+                                            .rounded_full()
+                                            .bg(Palette::chip_bg())
+                                            .overflow_hidden()
+                                            .child(bar_inner),
+                                    )
+                                })
+                                .when_some(pct_text, |d, t| {
+                                    d.child(div().text_color(Palette::text()).child(t))
+                                })
+                                .when(!compact, |d| {
+                                    d.when_some(bytes_text, |d, t| {
+                                        d.child(div().text_color(Palette::text_muted()).child(t))
+                                    })
+                                })
+                                .when_some(speed_text, |d, t| {
+                                    d.child(
+                                        div()
+                                            .text_color(Palette::accent())
+                                            .font_weight(FontWeight::MEDIUM)
+                                            .child(t),
+                                    )
+                                })
+                                .when(queue_len > 0, |d| {
+                                    d.child(
+                                        div()
+                                            .text_color(Palette::text_subtle())
+                                            .child(format!("+{queue_len} en cola")),
+                                    )
+                                }),
+                        )
+                        .into_any_element()
+                } else if self.scanning {
+                    div()
+                        .w_full()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_3()
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .text_color(Palette::accent())
+                                .child(Spinner::new().color(Palette::accent()))
+                                .child("Analizando el sistema y programas instalados..."),
+                        )
+                        .when(!compact, |d| {
+                            d.child(div().text_color(Palette::text_subtle()).child(gpu_label))
+                        })
+                        .into_any_element()
+                } else {
+                    div()
+                        .w_full()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_3()
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .size(px(7.0))
+                                        .rounded_full()
+                                        .bg(Palette::success()),
+                                )
+                                .child(
+                                    div()
+                                        .text_color(Palette::text_muted())
+                                        .child(format!(
+                                            "Listo · {completed_steps} de {total_steps} pasos completados"
+                                        )),
+                                ),
+                        )
+                        .when(!compact, |d| {
+                            d.child(div().text_color(Palette::text_subtle()).child(gpu_label))
+                        })
+                        .into_any_element()
+                };
+
+                div()
+                    .h(px(38.0))
+                    .px(pad_x)
+                    .border_t_1()
+                    .border_color(Palette::border())
+                    .bg(Palette::header())
+                    .flex()
+                    .items_center()
+                    .text_xs()
+                    .child(left_and_progress)
+            };
+
+            // Viewport scrolleable y Scrollbar como hermanos para evitar bugs de recorte/posicionamiento
+            let scroll_area = div()
+                .relative()
                 .flex_1()
                 .min_h_0()
-                .flex()
-                .flex_col()
-                .child(header)
+                .overflow_hidden()
                 .child(
                     div()
                         .id("main-scroll")
-                        .flex_1()
-                        .min_h_0()
+                        .size_full()
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll_handle)
-                        .vertical_scrollbar(&self.scroll_handle)
-                        .on_scroll(cx.listener(|this, ev, _, cx| {
-                            this.handle_smooth_wheel(ev, cx);
+                        .on_scroll(cx.listener(|this, ev, window, cx| {
+                            cx.stop_propagation();
+                            this.handle_smooth_wheel(ev, window, cx);
                         }))
                         .child(
                             div()
@@ -986,47 +1249,16 @@ impl Render for SetUpperApp {
                                 .children(step_elements),
                         ),
                 )
-                .child(
-                    div()
-                        .h(px(30.0))
-                        .px(pad_x)
-                        .border_t_1()
-                        .border_color(Palette::border())
-                        .bg(Palette::header())
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap_4()
-                        .text_xs()
-                        .text_color(Palette::text_subtle())
-                        .child(
-                            div()
-                                .truncate()
-                                .child(format!("Catálogo: {}", self.catalog_path.display())),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap_4()
-                                .flex_shrink_0()
-                                .when(self.scanning, |this| {
-                                    this.child(
-                                        div()
-                                            .text_color(Palette::accent())
-                                            .child("Analizando sistema..."),
-                                    )
-                                })
-                                .when(!compact, |this| this.child(gpu_label))
-                                .when(queue_len > 0, |this| {
-                                    this.child(
-                                        div()
-                                            .text_color(Palette::accent())
-                                            .child(format!("En cola: {queue_len}")),
-                                    )
-                                }),
-                        ),
-                )
+                .child(Scrollbar::vertical(&self.scroll_handle));
+
+            div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .child(header)
+                .child(scroll_area)
+                .child(status_bar)
                 .with_animation(
                     "main-enter",
                     Animation::new(Duration::from_millis(340)).with_easing(ease_out_quint()),

@@ -1,17 +1,18 @@
 use super::theme::{Palette, item_icon, parse_hex_color, step_icon, step_tint, step_tint_soft};
 use crate::catalog::{Item, Step};
 use crate::gpu::GpuVendor;
+use crate::icons;
 use crate::installer::InstallStatus;
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, Context, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window,
+    Animation, AnimationExt, AnyElement, BoxShadow, Context, FontWeight, InteractiveElement,
+    IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window,
     assets::IconName,
     component::{
         Disableable, Icon,
         button::{Button, ButtonVariants},
         spinner::Spinner,
     },
-    div, ease_out_quint,
+    div, ease_out_quint, hsla, img, point,
     prelude::FluentBuilder,
     px,
 };
@@ -71,28 +72,16 @@ pub fn render_step<V: 'static>(
             .into_any_element()
     };
 
+    // Anillo sutil estático en el paso actual (evita repintados continuos en reposo)
     let halo = if props.is_current {
+        let mut ring = Palette::accent();
+        ring.a = 0.22;
         Some(
             div()
                 .absolute()
                 .size(px(40.0))
                 .rounded_full()
-                .bg(Palette::accent())
-                .with_animation(
-                    SharedString::from(format!("pulse-{}", props.step.id)),
-                    Animation::new(Duration::from_millis(1600))
-                        .repeat()
-                        .with_easing(ease_out_quint()),
-                    |el, delta| {
-                        // Oscila suavemente entre 0.14 y 0.36 de opacidad
-                        let wave = if delta < 0.5 {
-                            delta * 2.0
-                        } else {
-                            (1.0 - delta) * 2.0
-                        };
-                        el.opacity(0.14 + wave * 0.22)
-                    },
-                ),
+                .bg(ring),
         )
     } else {
         None
@@ -467,21 +456,44 @@ fn render_item_row<V: 'static>(
         .and_then(parse_hex_color)
         .unwrap_or_else(|| step_tint(step_id));
     let mut badge_bg = badge_color;
-    badge_bg.a = 0.14;
+    badge_bg.a = 0.12;
     let mut badge_border = badge_color;
-    badge_border.a = 0.30;
+    badge_border.a = 0.26;
+    let app_shadow = vec![BoxShadow {
+        color: hsla(0.0, 0.0, 0.0, 0.45),
+        offset: point(px(0.0), px(3.0)),
+        blur_radius: px(8.0),
+        spread_radius: px(0.0),
+        inset: false,
+    }];
 
-    let icon_badge = div()
-        .size(px(36.0))
-        .flex_shrink_0()
-        .rounded_lg()
-        .bg(badge_bg)
-        .border_1()
-        .border_color(badge_border)
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(Icon::new(item_icon(item.icon.as_deref(), step_id)).text_color(badge_color));
+    let icon_badge = if let Some(real_icon) = icons::get_app_icon(&item.id) {
+        div()
+            .size(px(38.0))
+            .flex_shrink_0()
+            .rounded_xl()
+            .bg(Palette::surface_current())
+            .border_1()
+            .border_color(Palette::border_hover())
+            .shadow(app_shadow)
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(img(real_icon).size(px(26.0)).rounded_md())
+    } else {
+        div()
+            .size(px(38.0))
+            .flex_shrink_0()
+            .rounded_xl()
+            .bg(badge_bg)
+            .border_1()
+            .border_color(badge_border)
+            .shadow(app_shadow)
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(Icon::new(item_icon(item.icon.as_deref(), step_id)).text_color(badge_color))
+    };
 
     let info = div()
         .flex_1()
@@ -569,14 +581,26 @@ fn render_item_row<V: 'static>(
             btn.into_any_element()
         }
     } else if let Some(url) = primary_link {
-        Button::new(SharedString::from(format!("dl-{item_id}")))
-            .primary()
-            .label("Descargar")
-            .icon(IconName::ArrowDownToLine)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                on_open_url(this, url.clone(), cx);
-            }))
-            .into_any_element()
+        if is_installed {
+            Button::new(SharedString::from(format!("dl-{item_id}")))
+                .ghost()
+                .label("Instalado")
+                .icon(IconName::Check)
+                .tooltip("Ya instalado · clic para abrir la página de descargas")
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    on_open_url(this, url.clone(), cx);
+                }))
+                .into_any_element()
+        } else {
+            Button::new(SharedString::from(format!("dl-{item_id}")))
+                .primary()
+                .label("Descargar")
+                .icon(IconName::ArrowDownToLine)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    on_open_url(this, url.clone(), cx);
+                }))
+                .into_any_element()
+        }
     } else {
         Button::new(SharedString::from(format!("none-{item_id}")))
             .ghost()

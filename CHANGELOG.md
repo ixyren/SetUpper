@@ -3,6 +3,16 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-24
+
+### Añadido
+- **Barra de estado en vivo** (38 px) mostrando la fase actual (*Preparando*, *Descargando*, *Extrayendo*, *Instalando*), el programa, barra de progreso, porcentaje, MB descargados/totales, **velocidad de descarga en tiempo real** (`MB/s` / `KB/s`) y elementos restantes en cola — tanto para descargas directas (`ureq` en bloques de 64 KB con velocidad suavizada EMA) como para `winget` (lectura en streaming de `stdout`).
+- **Iconos reales de cada aplicación** (54 PNG de 64×64 incrustados con `rust-embed` en `assets/app_icons/`) presentados en insignias redondeadas con **sombra real (`BoxShadow`)**, manteniendo los iconos Lucide en las cabeceras de categoría.
+
+### Corregido
+- **Scroll fluido a VSync nativo y scrollbar arreglada:** el suavizado ahora usa `window.on_next_frame` con amortiguación exponencial independiente de la tasa de refresco (60/120/144/240 Hz), la scrollbar vertical se separa del contenedor de scroll como hermano para evitar recortes, y se elimina el halo animado infinito en reposo para máxima fluidez.
+- **VoiceGen (y demás apps solo-descarga ya instaladas):** cuando ya están detectadas en el sistema muestran un botón sutil **Instalado** con check en lugar del botón azul primario **Descargar**.
+
 ## [0.4.0] - 2026-12-24
 
 ### Añadido

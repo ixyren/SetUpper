@@ -2,9 +2,12 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.4.0)
+## Características (v0.5.0)
 
-- **Fuente Google Sans** incrustada, **barra de título personalizada** en Rust, **pantalla animada de apertura (splash)** mientras analiza el sistema, **scroll suave**, **iconos personalizados por app** y **efectos de sonido sutiles** (*pop* al instalar y campanita al finalizar la cola).
+- **Barra de estado en vivo** con fase (*Preparando*, *Descargando*, *Extrayendo*, *Instalando*), progreso, bytes y **velocidad real de descarga** (`MB/s`).
+- **Iconos reales de cada aplicación con sombra** (embebidos con `rust-embed`), manteniendo iconos Lucide en las categorías.
+- **Scroll suave a VSync nativo** (`window.on_next_frame`, 60/120/144+ Hz) y scrollbar vertical sin recortes.
+- **Fuente Google Sans** incrustada, **barra de título personalizada** en Rust, **pantalla animada de apertura (splash)** mientras analiza el sistema y **efectos de sonido sutiles** (*pop* al instalar y campanita al finalizar la cola).
 
 - **Flujo guiado paso a paso (timeline)** sin barra lateral ni distracciones: cada paso muestra su descripción, progreso y botones de instalación directa.
 - **Logo e icono propio** incrustado en la interfaz, el ejecutable y el instalador de Velopack.

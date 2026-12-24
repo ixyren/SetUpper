@@ -3,6 +3,7 @@
 mod catalog;
 mod downloader;
 mod gpu;
+mod icons;
 mod installed;
 mod installer;
 mod sound;

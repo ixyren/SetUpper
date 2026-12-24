@@ -1,13 +1,13 @@
-use crate::installer::InstallOutcome;
+use crate::installer::{ActivityPhase, ActivityUpdate, InstallOutcome};
 use crate::winshell;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
-use std::io;
+use std::io::{Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MAX_DOWNLOAD_BYTES: u64 = 2 * 1024 * 1024 * 1024;
@@ -124,7 +124,14 @@ fn temp_download_dir() -> Result<PathBuf> {
     Ok(dir)
 }
 
-fn download_to_file(agent: &ureq::Agent, url: &str, dest: &Path, user_agent: &str) -> Result<()> {
+fn download_to_file(
+    agent: &ureq::Agent,
+    item_name: &str,
+    url: &str,
+    dest: &Path,
+    user_agent: &str,
+    on_progress: &impl Fn(ActivityUpdate),
+) -> Result<()> {
     log::info!("Descargando {url} -> {}", dest.display());
     let mut res = agent
         .get(url)
@@ -132,15 +139,92 @@ fn download_to_file(agent: &ureq::Agent, url: &str, dest: &Path, user_agent: &st
         .call()
         .with_context(|| format!("Error descargando {url}"))?;
 
+    let total_bytes = res
+        .headers()
+        .get("content-length")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .filter(|&n| n > 0);
+
+    let file_name = dest
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+
     let mut reader = res.body_mut().with_config().limit(MAX_DOWNLOAD_BYTES).reader();
     let mut file =
         File::create(dest).with_context(|| format!("No se pudo crear {}", dest.display()))?;
-    let bytes = io::copy(&mut reader, &mut file)
-        .with_context(|| format!("Error guardando {}", dest.display()))?;
-    if bytes == 0 {
+
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut downloaded = 0u64;
+    let mut last_bytes = 0u64;
+    let mut last_tick = Instant::now();
+    let mut ema_speed: Option<f64> = None;
+
+    on_progress(ActivityUpdate {
+        item_name: item_name.to_string(),
+        phase: ActivityPhase::Downloading,
+        detail: Some(file_name.clone()),
+        progress: total_bytes.map(|_| 0.0),
+        downloaded_bytes: 0,
+        total_bytes,
+        speed_bps: None,
+    });
+
+    loop {
+        let n = reader
+            .read(&mut buf)
+            .with_context(|| format!("Error leyendo respuesta de {url}"))?;
+        if n == 0 {
+            break;
+        }
+        file.write_all(&buf[..n])
+            .with_context(|| format!("Error guardando {}", dest.display()))?;
+        downloaded += n as u64;
+
+        let now = Instant::now();
+        let dt = now.duration_since(last_tick).as_secs_f64();
+        if dt >= 0.12 {
+            let inst_speed = (downloaded - last_bytes) as f64 / dt;
+            ema_speed = Some(match ema_speed {
+                Some(prev) => prev * 0.65 + inst_speed * 0.35,
+                None => inst_speed,
+            });
+            last_bytes = downloaded;
+            last_tick = now;
+
+            let progress = total_bytes.map(|tot| (downloaded as f32 / tot as f32).clamp(0.0, 1.0));
+            on_progress(ActivityUpdate {
+                item_name: item_name.to_string(),
+                phase: ActivityPhase::Downloading,
+                detail: Some(file_name.clone()),
+                progress,
+                downloaded_bytes: downloaded,
+                total_bytes,
+                speed_bps: ema_speed,
+            });
+        }
+    }
+
+    if downloaded == 0 {
         bail!("El archivo descargado está vacío");
     }
-    log::info!("Descarga completada: {} bytes en {}", bytes, dest.display());
+
+    on_progress(ActivityUpdate {
+        item_name: item_name.to_string(),
+        phase: ActivityPhase::Downloading,
+        detail: Some(file_name),
+        progress: total_bytes.map(|_| 1.0),
+        downloaded_bytes: downloaded,
+        total_bytes,
+        speed_bps: ema_speed,
+    });
+
+    log::info!(
+        "Descarga completada: {} bytes en {}",
+        downloaded,
+        dest.display()
+    );
     Ok(())
 }
 
@@ -162,9 +246,13 @@ fn run_installer_file(dest: &Path, silent_args: &[String], elevate: bool) -> Res
     }
 }
 
-/// Descarga y ejecuta un instalador directo en hilo de fondo, limpiando el archivo temporal al terminar.
-pub fn download_and_install(spec: &DirectInstaller) -> InstallOutcome {
-    match run_direct_install(spec) {
+/// Descarga y ejecuta un instalador directo en hilo de fondo, reportando progreso en vivo.
+pub fn download_and_install(
+    item_name: &str,
+    spec: &DirectInstaller,
+    on_progress: impl Fn(ActivityUpdate),
+) -> InstallOutcome {
+    match run_direct_install(item_name, spec, &on_progress) {
         Ok(0) | Ok(3010) => InstallOutcome::Success,
         Ok(code) => InstallOutcome::Failed(format!("El instalador salió con código {code}")),
         Err(e) => {
@@ -174,9 +262,23 @@ pub fn download_and_install(spec: &DirectInstaller) -> InstallOutcome {
     }
 }
 
-fn run_direct_install(spec: &DirectInstaller) -> Result<u32> {
+fn run_direct_install(
+    item_name: &str,
+    spec: &DirectInstaller,
+    on_progress: &impl Fn(ActivityUpdate),
+) -> Result<u32> {
     let agent = http_agent();
     let dir = temp_download_dir()?;
+
+    on_progress(ActivityUpdate {
+        item_name: item_name.to_string(),
+        phase: ActivityPhase::Resolving,
+        detail: Some("Buscando último instalador...".to_string()),
+        progress: None,
+        downloaded_bytes: 0,
+        total_bytes: None,
+        speed_bps: None,
+    });
 
     let (dest, silent_args, elevate) = match spec {
         DirectInstaller::NvidiaApp {
@@ -200,7 +302,7 @@ fn run_direct_install(spec: &DirectInstaller) -> Result<u32> {
                 }
             };
             let dest = dir.join("NVIDIA_app_x64.exe");
-            download_to_file(&agent, &resolved, &dest, "Mozilla/5.0")?;
+            download_to_file(&agent, item_name, &resolved, &dest, "Mozilla/5.0", on_progress)?;
             (dest, silent_args.as_slice(), true)
         }
         DirectInstaller::GithubRelease {
@@ -245,10 +347,20 @@ fn run_direct_install(spec: &DirectInstaller) -> Result<u32> {
                 })
                 .collect();
             let dest = dir.join(safe_name);
-            download_to_file(&agent, &url, &dest, "SetUpper")?;
+            download_to_file(&agent, item_name, &url, &dest, "SetUpper", on_progress)?;
             (dest, silent_args.as_slice(), *elevate)
         }
     };
+
+    on_progress(ActivityUpdate {
+        item_name: item_name.to_string(),
+        phase: ActivityPhase::Installing,
+        detail: Some("Ejecutando instalador...".to_string()),
+        progress: None,
+        downloaded_bytes: 0,
+        total_bytes: None,
+        speed_bps: None,
+    });
 
     let result = run_installer_file(&dest, silent_args, elevate);
     let _ = fs::remove_file(&dest);
