@@ -160,15 +160,30 @@ fn replace_case_insensitive(input: &str, needle: &str, replacement: &str) -> Str
     result
 }
 
-/// Comprueba si un `DisplayName` coincide de forma exacta o con sufijo entre paréntesis
-/// (p. ej. `"designcraft"` coincide con `"designcraft (craft apps)"`, pero `"artcraft"` no coincide con `"artcraft launcher"`).
+/// Comprueba si un `DisplayName` coincide de forma exacta, con sufijo entre paréntesis
+/// o seguido de una versión numérica (p. ej. `"ATK HUB3.2.16"` o `"DesignCraft (Craft Apps)"`),
+/// sin generar falsos positivos como `"ArtCraft"` vs `"ArtCraft Launcher"`.
 pub fn display_name_matches(display_name: &str, target: &str) -> bool {
     let name_lc = display_name.trim().to_ascii_lowercase();
     let target_lc = target.trim().to_ascii_lowercase();
     if target_lc.is_empty() {
         return false;
     }
-    name_lc == target_lc || name_lc.starts_with(&format!("{target_lc} ("))
+    if name_lc == target_lc {
+        return true;
+    }
+    if let Some(rest) = name_lc.strip_prefix(&target_lc) {
+        if rest.starts_with(" (") {
+            return true;
+        }
+        let rest_trimmed = rest.trim_start();
+        if rest_trimmed.chars().next().is_some_and(|c| c.is_ascii_digit())
+            && (rest.starts_with(' ') || rest.chars().next().is_some_and(|c| c.is_ascii_digit()))
+        {
+            return true;
+        }
+    }
+    false
 }
 
 /// Comprueba si un elemento del catálogo está instalado localmente por rutas en disco o registro `Uninstall`.
@@ -238,6 +253,9 @@ mod tests {
         assert!(display_name_matches("DesignCraft (Craft Apps)", "DesignCraft"));
         assert!(display_name_matches("PhotoCraft", "photocraft"));
         assert!(display_name_matches("ArtCraft Launcher", "ArtCraft Launcher"));
+        assert!(display_name_matches("ATK HUB3.2.16", "ATK HUB"));
+        assert!(display_name_matches("Upscayl 2.15.0", "Upscayl"));
+        assert!(display_name_matches("Nickvision Parabolic 2026.5.0", "Nickvision Parabolic"));
         assert!(!display_name_matches("ArtCraft Launcher", "ArtCraft"));
         assert!(!display_name_matches("ArtCraft", "ArtCraft Launcher"));
     }

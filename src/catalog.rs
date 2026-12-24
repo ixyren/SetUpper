@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const CATALOG_VERSION: u32 = 6;
+pub const CATALOG_VERSION: u32 = 7;
 pub const DEFAULT_CATALOG_JSON: &str = include_str!("../assets/catalog.default.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -53,6 +53,10 @@ pub struct Item {
     pub detect_display_name: Option<String>,
     #[serde(default)]
     pub confirm_message: Option<String>,
+    #[serde(default)]
+    pub icon: Option<String>,
+    #[serde(default)]
+    pub accent_color: Option<String>,
     #[serde(default)]
     pub open_source: bool,
 }
@@ -287,26 +291,25 @@ mod tests {
     #[test]
     fn default_catalog_has_nine_ordered_steps_and_all_vcredist() {
         let cat = Catalog::default_catalog();
-        assert_eq!(cat.version, 6);
+        assert_eq!(cat.version, 7);
 
         let ids: Vec<&str> = cat.steps.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(
             ids,
             vec![
-                "vcredist",
-                "directx",
-                "gpu",
-                "antigravity",
-                "rustyfiles",
-                "artcraft",
-                "navegador",
+                "runtimes",
+                "drivers",
+                "desarrollo",
+                "sistema",
                 "mis-apps",
-                "utilidades"
+                "internet",
+                "gaming",
+                "multimedia",
+                "artcraft"
             ]
         );
 
-        let vc = cat.steps.iter().find(|s| s.id == "vcredist").unwrap();
-        assert_eq!(vc.items.len(), 12);
+        let runtimes = cat.steps.iter().find(|s| s.id == "runtimes").unwrap();
         let expected_vc = [
             "Microsoft.VCRedist.2005.x86",
             "Microsoft.VCRedist.2005.x64",
@@ -320,10 +323,20 @@ mod tests {
             "Microsoft.VCRedist.2013.x64",
             "Microsoft.VCRedist.2015+.x86",
             "Microsoft.VCRedist.2015+.x64",
+            "Microsoft.DirectX",
+            "Microsoft.DotNet.DesktopRuntime.8",
+            "Microsoft.DotNet.DesktopRuntime.9",
+            "Microsoft.DotNet.DesktopRuntime.10",
+            "Microsoft.DotNet.AspNetCore.8",
+            "Microsoft.DotNet.AspNetCore.9",
+            "Microsoft.DotNet.AspNetCore.10",
         ];
         for id in expected_vc {
             assert!(
-                vc.items.iter().any(|i| i.winget_id.as_deref() == Some(id)),
+                runtimes
+                    .items
+                    .iter()
+                    .any(|i| i.winget_id.as_deref() == Some(id)),
                 "Falta {id}"
             );
         }
@@ -354,18 +367,19 @@ mod tests {
     #[test]
     fn gpu_filtering_works_for_nvidia_and_unknown() {
         let cat = Catalog::default_catalog();
-        let gpu_step = cat.steps.iter().find(|s| s.id == "gpu").unwrap();
+        let gpu_step = cat.steps.iter().find(|s| s.id == "drivers").unwrap();
 
         let nvidia = Catalog::visible_items(gpu_step, GpuVendor::Nvidia);
-        assert_eq!(nvidia.len(), 1);
-        assert_eq!(nvidia[0].id, "nvidia-app");
+        assert!(nvidia.iter().any(|i| i.id == "nvidia-app"));
+        assert!(!nvidia.iter().any(|i| i.id == "amd-adrenalin"));
 
         let amd = Catalog::visible_items(gpu_step, GpuVendor::Amd);
-        assert_eq!(amd.len(), 1);
-        assert_eq!(amd[0].id, "amd-adrenalin");
+        assert!(amd.iter().any(|i| i.id == "amd-adrenalin"));
+        assert!(!amd.iter().any(|i| i.id == "nvidia-app"));
 
         let unknown = Catalog::visible_items(gpu_step, GpuVendor::Unknown);
-        assert_eq!(unknown.len(), 2);
+        assert!(unknown.iter().any(|i| i.id == "nvidia-app"));
+        assert!(unknown.iter().any(|i| i.id == "amd-adrenalin"));
     }
 
     #[test]
@@ -389,16 +403,43 @@ mod tests {
         assert!(needs_migration(&v5));
 
         let v6: Value = serde_json::from_str(r#"{"version": 6, "steps": []}"#).unwrap();
-        assert!(!needs_migration(&v6));
+        assert!(needs_migration(&v6));
+
+        let v7: Value = serde_json::from_str(r#"{"version": 7, "steps": []}"#).unwrap();
+        assert!(!needs_migration(&v7));
     }
 
     #[test]
     fn catalog_includes_new_requested_apps() {
         let cat = Catalog::default_catalog();
-        let upscayl = cat.find_item("upscayl").unwrap();
-        assert_eq!(upscayl.winget_id.as_deref(), Some("Upscayl.Upscayl"));
+        assert_eq!(cat.find_item("upscayl").unwrap().winget_id.as_deref(), Some("Upscayl.Upscayl"));
+        assert_eq!(cat.find_item("logitech-ghub").unwrap().winget_id.as_deref(), Some("Logitech.GHUB"));
+        assert_eq!(cat.find_item("bitwarden").unwrap().winget_id.as_deref(), Some("Bitwarden.Bitwarden"));
+        assert_eq!(cat.find_item("steam").unwrap().winget_id.as_deref(), Some("Valve.Steam"));
+        assert_eq!(cat.find_item("rockstar-launcher").unwrap().winget_id.as_deref(), Some("RockstarGames.Launcher"));
+        assert_eq!(cat.find_item("namida").unwrap().winget_id.as_deref(), Some("namidaco.Namida"));
+        assert_eq!(cat.find_item("parabolic").unwrap().winget_id.as_deref(), Some("Nickvision.Parabolic"));
+        assert_eq!(cat.find_item("qbittorrent").unwrap().winget_id.as_deref(), Some("qBittorrent.qBittorrent"));
+        assert_eq!(cat.find_item("quick-share").unwrap().winget_id.as_deref(), Some("Google.QuickShare"));
+        assert_eq!(cat.find_item("shutter-encoder").unwrap().winget_id.as_deref(), Some("PaulPacifico.ShutterEncoder"));
+        assert_eq!(cat.find_item("telegram").unwrap().winget_id.as_deref(), Some("Telegram.TelegramDesktop"));
 
-        for id in ["serein", "supp", "upscreen", "clipgen-studio", "displayfixed"] {
+        // Supp ahora pertenece al paso mis-apps (iXyren)
+        let mis_apps = cat.steps.iter().find(|s| s.id == "mis-apps").unwrap();
+        assert!(mis_apps.items.iter().any(|i| i.id == "supp"));
+        assert!(mis_apps.items.iter().any(|i| i.id == "archetype"));
+        assert!(mis_apps.items.iter().any(|i| i.id == "superduperf4"));
+
+        for id in [
+            "serein",
+            "supp",
+            "upscreen",
+            "clipgen-studio",
+            "displayfixed",
+            "archetype",
+            "superduperf4",
+            "argus",
+        ] {
             let item = cat.find_item(id).unwrap();
             assert!(item.is_installable(), "{id} debe ser instalable");
             assert!(matches!(
@@ -407,20 +448,32 @@ mod tests {
             ));
         }
 
-        let voicegen = cat.find_item("voicegen").unwrap();
-        assert!(!voicegen.is_installable());
-        assert_eq!(
-            voicegen.download_url.as_deref(),
-            Some("https://github.com/ixyren/VoiceGen/releases")
-        );
+        for id in [
+            "atk-hub",
+            "epic-games-preview",
+            "im-magic-partition",
+            "iobit-unlocker",
+            "voicegen",
+        ] {
+            let item = cat.find_item(id).unwrap();
+            assert!(item.download_url.is_some(), "{id} debe tener download_url");
+        }
+
+        // Todos los ítems del catálogo tienen icono y color personalizado
+        for step in &cat.steps {
+            for item in &step.items {
+                assert!(item.icon.is_some(), "{} no tiene icon", item.id);
+                assert!(item.accent_color.is_some(), "{} no tiene accent_color", item.id);
+            }
+        }
     }
 
     #[test]
     fn utilidades_includes_klite_mega() {
         let cat = Catalog::default_catalog();
-        let util = cat.steps.iter().find(|s| s.id == "utilidades").unwrap();
+        let media = cat.steps.iter().find(|s| s.id == "multimedia").unwrap();
         assert!(
-            util.items.iter().any(|i| i.id == "klite-mega"
+            media.items.iter().any(|i| i.id == "klite-mega"
                 && i.winget_id.as_deref() == Some("CodecGuide.K-LiteCodecPack.Mega"))
         );
     }

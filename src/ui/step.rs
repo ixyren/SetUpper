@@ -1,4 +1,4 @@
-use super::theme::{Palette, step_icon, step_tint, step_tint_soft};
+use super::theme::{Palette, item_icon, parse_hex_color, step_icon, step_tint, step_tint_soft};
 use crate::catalog::{Item, Step};
 use crate::gpu::GpuVendor;
 use crate::installer::InstallStatus;
@@ -301,6 +301,7 @@ pub fn render_step<V: 'static>(
                 .cloned()
                 .unwrap_or(InstallStatus::Idle);
             rows.push(render_item_row(
+                &props.step.id,
                 item,
                 &status,
                 props.compact,
@@ -325,8 +326,8 @@ pub fn render_step<V: 'static>(
                 .children(rows)
                 .with_animation(
                     SharedString::from(format!("body-{}-{}", props.step.id, props.expand_epoch)),
-                    Animation::new(Duration::from_millis(220)).with_easing(ease_out_quint()),
-                    |el, delta| el.opacity(delta).mt(px((1.0 - delta) * 6.0)),
+                    Animation::new(Duration::from_millis(280)).with_easing(ease_out_quint()),
+                    |el, delta| el.opacity(delta).mt(px((1.0 - delta) * 8.0)),
                 ),
         )
     } else {
@@ -375,7 +376,9 @@ pub fn render_step<V: 'static>(
         .into_any_element()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_item_row<V: 'static>(
+    step_id: &str,
     item: &Item,
     status: &InstallStatus,
     compact: bool,
@@ -457,6 +460,28 @@ fn render_item_row<V: 'static>(
         ),
         _ => None,
     };
+
+    let badge_color = item
+        .accent_color
+        .as_deref()
+        .and_then(parse_hex_color)
+        .unwrap_or_else(|| step_tint(step_id));
+    let mut badge_bg = badge_color;
+    badge_bg.a = 0.14;
+    let mut badge_border = badge_color;
+    badge_border.a = 0.30;
+
+    let icon_badge = div()
+        .size(px(36.0))
+        .flex_shrink_0()
+        .rounded_lg()
+        .bg(badge_bg)
+        .border_1()
+        .border_color(badge_border)
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(Icon::new(item_icon(item.icon.as_deref(), step_id)).text_color(badge_color));
 
     let info = div()
         .flex_1()
@@ -597,5 +622,16 @@ fn render_item_row<V: 'static>(
         row.flex_row().gap_4().items_center().justify_between()
     };
 
-    row.child(info).child(actions).into_any_element()
+    row.child(
+        div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .items_start()
+            .gap_3()
+            .child(icon_badge)
+            .child(info),
+    )
+    .child(actions)
+    .into_any_element()
 }

@@ -5,6 +5,7 @@ mod downloader;
 mod gpu;
 mod installed;
 mod installer;
+mod sound;
 mod ui;
 mod updater;
 mod watcher;
@@ -12,9 +13,15 @@ mod winshell;
 
 use gpui_kit::{
     AppContext, Bounds, Size, TaskExt, WindowBounds, WindowOptions,
-    component::theme::{Theme, ThemeMode},
+    component::{
+        TitleBar,
+        theme::{Theme, ThemeMode},
+    },
     px, size,
 };
+use std::borrow::Cow;
+
+const GOOGLE_SANS_TTF: &[u8] = include_bytes!("../assets/fonts/GoogleSans.ttf");
 
 fn main() {
     // Velopack debe ejecutarse primero: gestiona instalación/actualización y puede reiniciar.
@@ -27,20 +34,25 @@ fn main() {
         .with_assets(gpui_kit::assets::AllAssets)
         .run(|cx| {
             gpui_kit::init(cx);
-            Theme::change(ThemeMode::Dark, None, cx);
 
-            let bounds = Bounds::centered(None, size(px(1100.0), px(820.0)), cx);
+            if let Err(e) = cx
+                .text_system()
+                .add_fonts(vec![Cow::Borrowed(GOOGLE_SANS_TTF)])
+            {
+                log::warn!("No se pudo registrar la fuente Google Sans: {e}");
+            }
+
+            Theme::change(ThemeMode::Dark, None, cx);
+            Theme::global_mut(cx).font_family = "Google Sans".into();
+
+            let bounds = Bounds::centered(None, size(px(1140.0), px(840.0)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_min_size: Some(Size {
-                    width: px(520.0),
-                    height: px(560.0),
+                    width: px(540.0),
+                    height: px(580.0),
                 }),
-                titlebar: Some(gpui_kit::TitlebarOptions {
-                    title: Some("SetUpper".into()),
-                    ..Default::default()
-                }),
-                ..Default::default()
+                ..TitleBar::window_options()
             };
 
             gpui_kit::open_window(options, cx, |window, cx| {

@@ -1,10 +1,10 @@
 {
-  "version": 6,
+  "version": 7,
   "steps": [
     {
-      "id": "vcredist",
-      "title": "Librerías Visual C++ (todas las versiones)",
-      "description": "Paquetes redistribuibles de Microsoft Visual C++ desde 2005 hasta la actualidad (x86 y x64). Necesarios para que muchos juegos y aplicaciones funcionen sin errores de DLL.",
+      "id": "runtimes",
+      "title": "Librerías base del sistema",
+      "description": "Visual C++ (2005–2022, x86 y x64), DirectX End-User Runtime y Microsoft .NET / ASP.NET Core (8, 9 y 10) para que juegos y aplicaciones corran sin errores.",
       "items": [
         {
           "id": "vcredist-2005-x86",
@@ -12,6 +12,8 @@
           "description": "Runtime de 32 bits para juegos y programas antiguos compilados con Visual C++ 2005.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2005.x86",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -20,6 +22,8 @@
           "description": "Runtime de 64 bits para aplicaciones compiladas con Visual C++ 2005.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2005.x64",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -28,6 +32,8 @@
           "description": "Runtime de 32 bits requerido por software clásico basado en Visual C++ 2008.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2008.x86",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -36,6 +42,8 @@
           "description": "Runtime de 64 bits requerido por aplicaciones basadas en Visual C++ 2008.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2008.x64",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -44,6 +52,8 @@
           "description": "Runtime de 32 bits empleado por numerosos juegos y herramientas de la época 2010.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2010.x86",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -52,6 +62,8 @@
           "description": "Runtime de 64 bits para aplicaciones y juegos compilados con Visual C++ 2010.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2010.x64",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -60,6 +72,8 @@
           "description": "Runtime de 32 bits necesario para compatibilidad con programas de Visual C++ 2012.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2012.x86",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -68,6 +82,8 @@
           "description": "Runtime de 64 bits necesario para compatibilidad con programas de Visual C++ 2012.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2012.x64",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -76,6 +92,8 @@
           "description": "Runtime de 32 bits muy utilizado por juegos y aplicaciones multimedia.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2013.x86",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -84,6 +102,8 @@
           "description": "Runtime de 64 bits muy utilizado por juegos y aplicaciones multimedia.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2013.x64",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -92,6 +112,8 @@
           "description": "Runtime unificado v14 de 32 bits para aplicaciones modernas.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2015+.x86",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -100,29 +122,86 @@
           "description": "Runtime unificado v14 de 64 bits imprescindible en sistemas Windows actuales.",
           "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
           "winget_id": "Microsoft.VCRedist.2015+.x64",
+          "icon": "blocks",
+          "accent_color": "#3B82F6",
           "open_source": false
-        }
-      ]
-    },
-    {
-      "id": "directx",
-      "title": "DirectX End-User Runtime",
-      "description": "Instala las librerías heredadas de DirectX 9/10/11 (D3DX, XAudio, XInput) que muchos juegos y herramientas gráficas siguen necesitando.",
-      "items": [
+        },
         {
           "id": "directx-runtime",
           "name": "DirectX End-User Runtime",
-          "description": "Paquete oficial de Microsoft con los componentes heredados de DirectX para Windows.",
+          "description": "Componentes heredados de DirectX 9/10/11 (D3DX, XAudio, XInput) que muchos juegos y herramientas gráficas necesitan.",
           "homepage": "https://www.microsoft.com/download/details.aspx?id=35",
           "winget_id": "Microsoft.DirectX",
+          "icon": "gamepad-2",
+          "accent_color": "#22C55E",
           "open_source": false
+        },
+        {
+          "id": "dotnet-desktop-8",
+          "name": ".NET Desktop Runtime 8.0",
+          "description": "Entorno de escritorio Microsoft .NET 8 (LTS) para aplicaciones WPF y WinForms.",
+          "homepage": "https://dotnet.microsoft.com/download/dotnet/8.0",
+          "winget_id": "Microsoft.DotNet.DesktopRuntime.8",
+          "icon": "layers",
+          "accent_color": "#8B5CF6",
+          "open_source": true
+        },
+        {
+          "id": "dotnet-desktop-9",
+          "name": ".NET Desktop Runtime 9.0",
+          "description": "Entorno de escritorio Microsoft .NET 9 para aplicaciones Windows modernas.",
+          "homepage": "https://dotnet.microsoft.com/download/dotnet/9.0",
+          "winget_id": "Microsoft.DotNet.DesktopRuntime.9",
+          "icon": "layers",
+          "accent_color": "#8B5CF6",
+          "open_source": true
+        },
+        {
+          "id": "dotnet-desktop-10",
+          "name": ".NET Desktop Runtime 10.0",
+          "description": "Entorno de escritorio Microsoft .NET 10 (LTS) más reciente.",
+          "homepage": "https://dotnet.microsoft.com/download/dotnet/10.0",
+          "winget_id": "Microsoft.DotNet.DesktopRuntime.10",
+          "icon": "layers",
+          "accent_color": "#8B5CF6",
+          "open_source": true
+        },
+        {
+          "id": "aspnet-core-8",
+          "name": "ASP.NET Core Runtime 8.0",
+          "description": "Runtime web y servicios locales para aplicaciones construidas con ASP.NET Core 8 (LTS).",
+          "homepage": "https://dotnet.microsoft.com/download/dotnet/8.0",
+          "winget_id": "Microsoft.DotNet.AspNetCore.8",
+          "icon": "globe",
+          "accent_color": "#A855F7",
+          "open_source": true
+        },
+        {
+          "id": "aspnet-core-9",
+          "name": "ASP.NET Core Runtime 9.0",
+          "description": "Runtime web y servicios locales para aplicaciones construidas con ASP.NET Core 9.",
+          "homepage": "https://dotnet.microsoft.com/download/dotnet/9.0",
+          "winget_id": "Microsoft.DotNet.AspNetCore.9",
+          "icon": "globe",
+          "accent_color": "#A855F7",
+          "open_source": true
+        },
+        {
+          "id": "aspnet-core-10",
+          "name": "ASP.NET Core Runtime 10.0",
+          "description": "Runtime web y servicios locales para aplicaciones construidas con ASP.NET Core 10 (LTS).",
+          "homepage": "https://dotnet.microsoft.com/download/dotnet/10.0",
+          "winget_id": "Microsoft.DotNet.AspNetCore.10",
+          "icon": "globe",
+          "accent_color": "#A855F7",
+          "open_source": true
         }
       ]
     },
     {
-      "id": "gpu",
-      "title": "Driver de tu tarjeta gráfica",
-      "description": "Mantén tu GPU actualizada para el mejor rendimiento en juegos, aceleración de interfaz y vídeo. SetUpper detecta automáticamente el fabricante de tu tarjeta.",
+      "id": "drivers",
+      "title": "Drivers y periféricos",
+      "description": "Controladores de tu tarjeta gráfica (detectada automáticamente) y software oficial para tu mouse y periféricos.",
       "items": [
         {
           "id": "nvidia-app",
@@ -140,6 +219,8 @@
             "fallback_url": "https://us.download.nvidia.com/nvapp/client/11.0.9.603/x64/NVIDIA_app_v11.0.9.603_x64.exe",
             "silent_args": ["/s"]
           },
+          "icon": "cpu",
+          "accent_color": "#76B900",
           "open_source": false
         },
         {
@@ -149,13 +230,37 @@
           "homepage": "https://www.amd.com/es/support/download/drivers.html",
           "download_url": "https://www.amd.com/es/support/download/drivers.html",
           "gpu_vendor": "amd",
+          "icon": "cpu",
+          "accent_color": "#ED1C24",
+          "open_source": false
+        },
+        {
+          "id": "logitech-ghub",
+          "name": "Logitech G HUB",
+          "description": "Software oficial para configurar DPI, macros, iluminación y audio de periféricos Logitech G.",
+          "homepage": "https://www.logitechg.com/innovation/g-hub.html",
+          "winget_id": "Logitech.GHUB",
+          "detect_display_name": "Logitech G HUB",
+          "icon": "headphones",
+          "accent_color": "#00B8FC",
+          "open_source": false
+        },
+        {
+          "id": "atk-hub",
+          "name": "ATK HUB",
+          "description": "Driver oficial para ratones y periféricos ATK (también disponible en web desde hub.atk.pro).",
+          "homepage": "https://hub.atk.pro",
+          "download_url": "https://atk.pro/",
+          "detect_display_name": "ATK HUB",
+          "icon": "mouse",
+          "accent_color": "#F43F5E",
           "open_source": false
         }
       ]
     },
     {
-      "id": "antigravity",
-      "title": "Herramientas de desarrollo para Antigravity",
+      "id": "desarrollo",
+      "title": "Desarrollo y Antigravity",
       "description": "Todo lo esencial para programar, ejecutar scripts, gestionar repositorios y trabajar con Antigravity desde el primer momento.",
       "items": [
         {
@@ -165,6 +270,8 @@
           "repo_url": "https://github.com/git-for-windows/git",
           "homepage": "https://git-scm.com",
           "winget_id": "Git.Git",
+          "icon": "git-branch",
+          "accent_color": "#F05032",
           "open_source": true
         },
         {
@@ -174,6 +281,8 @@
           "repo_url": "https://github.com/nodejs/node",
           "homepage": "https://nodejs.org",
           "winget_id": "OpenJS.NodeJS.LTS",
+          "icon": "blocks",
+          "accent_color": "#5FA04E",
           "open_source": true
         },
         {
@@ -183,6 +292,8 @@
           "repo_url": "https://github.com/python/cpython",
           "homepage": "https://www.python.org",
           "winget_id": "Python.Python.3.14",
+          "icon": "code",
+          "accent_color": "#3776AB",
           "open_source": true
         },
         {
@@ -192,6 +303,8 @@
           "repo_url": "https://github.com/cli/cli",
           "homepage": "https://cli.github.com",
           "winget_id": "GitHub.cli",
+          "icon": "terminal",
+          "accent_color": "#E2E8F0",
           "open_source": true
         },
         {
@@ -200,25 +313,25 @@
           "description": "Entorno de desarrollo asistido por IA de Google para planificar, escribir y verificar código.",
           "homepage": "https://antigravity.google",
           "winget_id": "Google.Antigravity",
+          "icon": "rocket",
+          "accent_color": "#60A5FA",
           "open_source": false
         }
       ]
     },
     {
-      "id": "rustyfiles",
-      "title": "RustyFiles",
-      "description": "Un explorador de archivos rápido y moderno escrito en Rust para sustituir al Explorador de Windows.",
+      "id": "sistema",
+      "title": "Sistema y utilidades esenciales",
+      "description": "Explorador de archivos, administrador de tareas en Rust, gestor de contraseñas, compartición rápida, particiones y desbloqueo de archivos.",
       "items": [
         {
           "id": "rustyfiles-app",
           "name": "RustyFiles",
-          "description": "Explorador de archivos acelerado por GPU con doble panel, pestañas y vista previa rápida.",
+          "description": "Explorador de archivos acelerado por GPU en Rust con doble panel, pestañas y vista previa rápida.",
           "repo_url": "https://github.com/gelenmedya/rustyfiles",
           "homepage": "https://github.com/gelenmedya/rustyfiles",
           "download_url": "https://github.com/gelenmedya/rustyfiles/releases/latest",
-          "detect_paths": [
-            "%LOCALAPPDATA%\\rustyfiles\\current"
-          ],
+          "detect_paths": ["%LOCALAPPDATA%\\rustyfiles\\current"],
           "installer": {
             "kind": "github_release",
             "repo": "gelenmedya/rustyfiles",
@@ -227,255 +340,95 @@
             "silent_args": ["--silent"],
             "elevate": false
           },
-          "open_source": true
-        }
-      ]
-    },
-    {
-      "id": "artcraft",
-      "title": "Suite ArtCraft (programas individuales)",
-      "description": "Elige e instala únicamente las aplicaciones de ArtCraft que realmente uses. Cada programa se detecta e instala por separado.",
-      "items": [
-        {
-          "id": "artcraft-app",
-          "name": "ArtCraft",
-          "description": "IDE para crear imágenes y vídeo con IA: composición 2D, escenas 3D y elección de modelos.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.ArtCraft",
-          "detect_paths": ["%PROGRAMFILES%\\ArtCraft"],
-          "detect_display_name": "ArtCraft",
+          "icon": "folder",
+          "accent_color": "#F97316",
           "open_source": true
         },
         {
-          "id": "artcraft-launcher",
-          "name": "ArtCraft Launcher",
-          "description": "Lanzador oficial para gestionar y actualizar las aplicaciones de la suite ArtCraft.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.CraftLauncher",
-          "detect_paths": [
-            "%LOCALAPPDATA%\\Programs\\ArtCraft Launcher",
-            "%PROGRAMFILES%\\ArtCraft Launcher"
-          ],
-          "detect_display_name": "ArtCraft Launcher",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-photocraft",
-          "name": "PhotoCraft",
-          "description": "Editor de imágenes y fotografía por capas.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.PhotoCraft",
-          "detect_paths": ["%PROGRAMFILES%\\PhotoCraft"],
-          "detect_display_name": "PhotoCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-vectorcraft",
-          "name": "VectorCraft",
-          "description": "Editor de gráficos vectoriales e ilustraciones.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.VectorCraft",
-          "detect_paths": ["%PROGRAMFILES%\\VectorCraft"],
-          "detect_display_name": "VectorCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-designcraft",
-          "name": "DesignCraft",
-          "description": "Maquetación y diseño editorial de páginas y publicaciones.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.DesignCraft",
-          "detect_paths": ["%PROGRAMFILES%\\DesignCraft"],
-          "detect_display_name": "DesignCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-filmcraft",
-          "name": "FilmCraft",
-          "description": "Editor de vídeo multipista para montaje y producción.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.FilmCraft",
-          "detect_paths": ["%PROGRAMFILES%\\FilmCraft"],
-          "detect_display_name": "FilmCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-effectcraft",
-          "name": "EffectCraft",
-          "description": "Composición visual, motion graphics y efectos especiales.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.EffectCraft",
-          "detect_paths": ["%PROGRAMFILES%\\EffectCraft"],
-          "detect_display_name": "EffectCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-lightcraft",
-          "name": "LightCraft",
-          "description": "Revelado digital, catalogación y etalonaje de fotografías.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.LightCraft",
-          "detect_paths": ["%PROGRAMFILES%\\LightCraft"],
-          "detect_display_name": "LightCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-soundcraft",
-          "name": "SoundCraft",
-          "description": "Edición, mezcla y producción de audio multipista.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.SoundCraft",
-          "detect_paths": ["%PROGRAMFILES%\\SoundCraft"],
-          "detect_display_name": "SoundCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-pdfcraft",
-          "name": "PdfCraft",
-          "description": "Lector, anotador y editor de documentos PDF.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.PdfCraft",
-          "detect_paths": ["%PROGRAMFILES%\\PdfCraft"],
-          "detect_display_name": "PdfCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-gridcraft",
-          "name": "GridCraft",
-          "description": "Hojas de cálculo, tablas y análisis de datos.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.GridCraft",
-          "detect_paths": ["%PROGRAMFILES%\\GridCraft"],
-          "detect_display_name": "GridCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-deckcraft",
-          "name": "DeckCraft",
-          "description": "Creación y diseño de presentaciones con diapositivas.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.DeckCraft",
-          "detect_paths": ["%PROGRAMFILES%\\DeckCraft"],
-          "detect_display_name": "DeckCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-wordcraft",
-          "name": "WordCraft",
-          "description": "Procesador de textos moderno para documentos y redacción.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.WordCraft",
-          "detect_paths": ["%PROGRAMFILES%\\WordCraft"],
-          "detect_display_name": "WordCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-figcraft",
-          "name": "FigCraft",
-          "description": "Diseño colaborativo de interfaces y prototipos UI/UX.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.FigCraft",
-          "detect_paths": [
-            "%PROGRAMFILES%\\FigCraft",
-            "%LOCALAPPDATA%\\Programs\\FigCraft"
-          ],
-          "detect_display_name": "FigCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-cadcraft",
-          "name": "CADCraft",
-          "description": "Diseño asistido por computadora y modelado técnico CAD.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.CadCraft",
-          "detect_paths": ["%PROGRAMFILES%\\CADCraft"],
-          "detect_display_name": "CADCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-materialcraft",
-          "name": "MaterialCraft",
-          "description": "Creación y ajuste de materiales PBR para escenas 3D.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.MaterialCraft",
-          "detect_paths": ["%PROGRAMFILES%\\MaterialCraft"],
-          "detect_display_name": "MaterialCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-texturecraft",
-          "name": "TextureCraft",
-          "description": "Pintura y generación de texturas para modelos 3D.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.TextureCraft",
-          "detect_paths": ["%PROGRAMFILES%\\TextureCraft"],
-          "detect_display_name": "TextureCraft",
-          "open_source": true
-        },
-        {
-          "id": "artcraft-craftanything",
-          "name": "Craft Anything",
-          "description": "Utilidad de creación rápida dentro del ecosistema ArtCraft.",
-          "repo_url": "https://github.com/storytold/artcraft",
-          "homepage": "https://getartcraft.com/",
-          "winget_id": "ArtCraft.CraftAnything",
-          "detect_paths": ["%PROGRAMFILES%\\Craft Anything"],
-          "detect_display_name": "Craft Anything",
-          "open_source": true
-        }
-      ]
-    },
-    {
-      "id": "navegador",
-      "title": "Navegador y comunicación",
-      "description": "Tu navegador principal y clientes nativos y ligeros para Discord y WhatsApp Web.",
-      "items": [
-        {
-          "id": "firefox",
-          "name": "Mozilla Firefox",
-          "description": "Navegador web rápido, personalizable y enfocado en proteger tu privacidad.",
-          "repo_url": "https://github.com/mozilla/gecko-dev",
-          "homepage": "https://www.mozilla.org/firefox/",
-          "winget_id": "Mozilla.Firefox",
-          "open_source": true
-        },
-        {
-          "id": "serein",
-          "name": "Serein",
-          "description": "Cliente nativo y ligero para Discord escrito en Rust (sin Electron), con bajo consumo de RAM y soporte de voz y pantalla.",
-          "repo_url": "https://github.com/ViceVerse-cz/Serein",
-          "homepage": "https://github.com/ViceVerse-cz/Serein",
-          "download_url": "https://github.com/ViceVerse-cz/Serein/releases",
-          "detect_paths": ["%LOCALAPPDATA%\\Programs\\Serein"],
-          "detect_display_name": "Serein",
+          "id": "argus",
+          "name": "Argus",
+          "description": "Reemplazo moderno del Administrador de tareas escrito en Rust y GPUI, con historial de 30 días, puertos y bloqueo de archivos.",
+          "repo_url": "https://github.com/Ray-lea/Argus",
+          "homepage": "https://argustask.com/",
+          "download_url": "https://github.com/Ray-lea/Argus/releases/latest",
+          "detect_paths": ["%PROGRAMFILES%\\Argus"],
+          "detect_display_name": "Argus",
           "installer": {
             "kind": "github_release",
-            "repo": "ViceVerse-cz/Serein",
-            "asset_suffix": "Windows-X64-Setup.exe",
+            "repo": "Ray-lea/Argus",
+            "asset_suffix": "x64-setup.exe",
             "exclude_substrings": ["arm64"],
             "silent_args": ["/S"],
-            "elevate": false,
-            "include_prereleases": true
+            "elevate": true
           },
+          "icon": "activity",
+          "accent_color": "#10B981",
           "open_source": true
         },
+        {
+          "id": "bitwarden",
+          "name": "Bitwarden",
+          "description": "Gestor de contraseñas cifrado de extremo a extremo, seguro y de código abierto.",
+          "repo_url": "https://github.com/bitwarden/clients",
+          "homepage": "https://bitwarden.com",
+          "winget_id": "Bitwarden.Bitwarden",
+          "detect_display_name": "Bitwarden",
+          "icon": "shield",
+          "accent_color": "#175DDC",
+          "open_source": true
+        },
+        {
+          "id": "quick-share",
+          "name": "Quick Share de Google",
+          "description": "Comparte archivos, fotos y enlaces al instante entre Windows y dispositivos Android cercanos.",
+          "homepage": "https://www.android.com/better-together/quick-share-app/",
+          "winget_id": "Google.QuickShare",
+          "detect_display_name": "Quick Share",
+          "icon": "share-2",
+          "accent_color": "#4285F4",
+          "open_source": false
+        },
+        {
+          "id": "im-magic-partition",
+          "name": "IM-Magic Partition Resizer Free",
+          "description": "Herramienta gratuita para redimensionar, extender, mover o fusionar particiones de disco sin perder datos.",
+          "homepage": "https://www.resize-c.com/",
+          "download_url": "https://www.resize-c.com/",
+          "detect_display_name": "IM-Magic Partition Resizer Free",
+          "icon": "hard-drive",
+          "accent_color": "#0EA5E9",
+          "open_source": false
+        },
+        {
+          "id": "iobit-unlocker",
+          "name": "IObit Unlocker",
+          "description": "Desbloquea y permite eliminar, mover o renombrar archivos y carpetas en uso por otros procesos.",
+          "homepage": "https://www.iobit.com/en/iobit-unlocker.php",
+          "download_url": "https://www.iobit.com/en/iobit-unlocker.php",
+          "detect_paths": ["%PROGRAMFILES(X86)%\\IObit\\IObit Unlocker"],
+          "detect_display_name": "IObit Unlocker",
+          "icon": "lock-open",
+          "accent_color": "#EAB308",
+          "open_source": false
+        },
+        {
+          "id": "notepadpp",
+          "name": "Notepad++",
+          "description": "Editor de texto y código fuente rápido para Windows con resaltado de sintaxis y plugins.",
+          "repo_url": "https://github.com/notepad-plus-plus/notepad-plus-plus",
+          "homepage": "https://notepad-plus-plus.org",
+          "winget_id": "Notepad++.Notepad++",
+          "icon": "file-text",
+          "accent_color": "#84CC16",
+          "open_source": true
+        }
+      ]
+    },
+    {
+      "id": "mis-apps",
+      "title": "Tus aplicaciones (iXyren)",
+      "description": "Todas tus propias herramientas de escritorio en Rust, Tauri y C++20 conectadas directamente a sus releases de GitHub.",
+      "items": [
         {
           "id": "supp",
           "name": "Supp",
@@ -496,15 +449,10 @@
             "silent_args": ["/S"],
             "elevate": false
           },
+          "icon": "message-circle",
+          "accent_color": "#25D366",
           "open_source": true
-        }
-      ]
-    },
-    {
-      "id": "mis-apps",
-      "title": "Tus aplicaciones (ixyren)",
-      "description": "Tus propias herramientas de escritorio en Rust y Tauri conectadas directamente a sus releases de GitHub.",
-      "items": [
+        },
         {
           "id": "upscreen",
           "name": "UpScreen",
@@ -522,6 +470,8 @@
             "silent_args": ["/S"],
             "elevate": false
           },
+          "icon": "camera",
+          "accent_color": "#38BDF8",
           "open_source": true
         },
         {
@@ -544,6 +494,8 @@
             "silent_args": ["/S"],
             "elevate": true
           },
+          "icon": "scissors",
+          "accent_color": "#F43F5E",
           "open_source": true
         },
         {
@@ -563,6 +515,49 @@
             "silent_args": ["/S"],
             "elevate": false
           },
+          "icon": "pin",
+          "accent_color": "#F59E0B",
+          "open_source": true
+        },
+        {
+          "id": "archetype",
+          "name": "Archetype",
+          "description": "Gestor nativo de proyectos y carpetas en C++20 y DirectX 11 con temas de color y animaciones.",
+          "repo_url": "https://github.com/ixyren/Archetype",
+          "homepage": "https://github.com/ixyren/Archetype",
+          "download_url": "https://github.com/ixyren/Archetype/releases/latest",
+          "detect_paths": ["%LOCALAPPDATA%\\Programs\\Archetype"],
+          "detect_display_name": "Archetype",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ixyren/Archetype",
+            "asset_suffix": "Installer.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
+            "elevate": false
+          },
+          "icon": "layers",
+          "accent_color": "#8B5CF6",
+          "open_source": true
+        },
+        {
+          "id": "superduperf4",
+          "name": "SuperDuperF4",
+          "description": "Fork modernizado de SuperF4 para Windows 10/11 que fuerza el cierre de juegos y apps congeladas con protección del sistema.",
+          "repo_url": "https://github.com/ixyren/SuperDuperF4",
+          "homepage": "https://github.com/ixyren/SuperDuperF4",
+          "download_url": "https://github.com/ixyren/SuperDuperF4/releases/latest",
+          "detect_display_name": "SuperDuperF4",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ixyren/SuperDuperF4",
+            "asset_suffix": "-Setup.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["/S"],
+            "elevate": true
+          },
+          "icon": "zap",
+          "accent_color": "#EF4444",
           "open_source": true
         },
         {
@@ -574,15 +569,150 @@
           "download_url": "https://github.com/ixyren/VoiceGen/releases",
           "detect_paths": ["%LOCALAPPDATA%\\VoiceGen"],
           "detect_display_name": "VoiceGen",
+          "icon": "mic",
+          "accent_color": "#EC4899",
           "open_source": true
         }
       ]
     },
     {
-      "id": "utilidades",
-      "title": "Multimedia y utilidades",
-      "description": "Aplicaciones esenciales del día a día para escalado de imágenes con IA, reproducción de vídeo, grabación de pantalla y edición rápida de texto.",
+      "id": "internet",
+      "title": "Navegador, comunicación y descargas",
+      "description": "Navegador privado, clientes nativos de chat y herramientas de descarga rápida.",
       "items": [
+        {
+          "id": "firefox",
+          "name": "Mozilla Firefox",
+          "description": "Navegador web rápido, personalizable y enfocado en proteger tu privacidad.",
+          "repo_url": "https://github.com/mozilla/gecko-dev",
+          "homepage": "https://www.mozilla.org/firefox/",
+          "winget_id": "Mozilla.Firefox",
+          "icon": "globe",
+          "accent_color": "#FF7139",
+          "open_source": true
+        },
+        {
+          "id": "serein",
+          "name": "Serein",
+          "description": "Cliente nativo y ligero para Discord escrito en Rust (sin Electron), con bajo consumo de RAM y soporte de voz y pantalla.",
+          "repo_url": "https://github.com/ViceVerse-cz/Serein",
+          "homepage": "https://github.com/ViceVerse-cz/Serein",
+          "download_url": "https://github.com/ViceVerse-cz/Serein/releases",
+          "detect_paths": ["%LOCALAPPDATA%\\Programs\\Serein"],
+          "detect_display_name": "Serein",
+          "installer": {
+            "kind": "github_release",
+            "repo": "ViceVerse-cz/Serein",
+            "asset_suffix": "Windows-X64-Setup.exe",
+            "exclude_substrings": ["arm64"],
+            "silent_args": ["/S"],
+            "elevate": false,
+            "include_prereleases": true
+          },
+          "icon": "radio",
+          "accent_color": "#5865F2",
+          "open_source": true
+        },
+        {
+          "id": "telegram",
+          "name": "Telegram Desktop",
+          "description": "Aplicación oficial de mensajería rápida, segura y multiplataforma con sincronización en la nube.",
+          "repo_url": "https://github.com/telegramdesktop/tdesktop",
+          "homepage": "https://desktop.telegram.org",
+          "winget_id": "Telegram.TelegramDesktop",
+          "detect_paths": ["%APPDATA%\\Telegram Desktop"],
+          "detect_display_name": "Telegram Desktop",
+          "icon": "send",
+          "accent_color": "#26A5E4",
+          "open_source": true
+        },
+        {
+          "id": "qbittorrent",
+          "name": "qBittorrent",
+          "description": "Cliente BitTorrent ligero, sin publicidad y de código abierto con búsqueda integrada.",
+          "repo_url": "https://github.com/qbittorrent/qBittorrent",
+          "homepage": "https://www.qbittorrent.org",
+          "winget_id": "qBittorrent.qBittorrent",
+          "detect_display_name": "qBittorrent",
+          "icon": "magnet",
+          "accent_color": "#3B82F6",
+          "open_source": true
+        },
+        {
+          "id": "parabolic",
+          "name": "Nickvision Parabolic",
+          "description": "Descargador moderno de vídeo y audio basado en yt-dlp con soporte para miles de sitios.",
+          "repo_url": "https://github.com/NickvisionApps/Parabolic",
+          "homepage": "https://github.com/NickvisionApps/Parabolic",
+          "winget_id": "Nickvision.Parabolic",
+          "detect_paths": ["%PROGRAMFILES%\\Nickvision Parabolic"],
+          "detect_display_name": "Nickvision Parabolic",
+          "icon": "download",
+          "accent_color": "#F97316",
+          "open_source": true
+        }
+      ]
+    },
+    {
+      "id": "gaming",
+      "title": "Juegos y launchers",
+      "description": "Las principales tiendas y lanzadores para tu biblioteca de juegos en PC.",
+      "items": [
+        {
+          "id": "steam",
+          "name": "Steam",
+          "description": "Plataforma principal de juegos para PC de Valve con biblioteca, comunidad y Remote Play.",
+          "homepage": "https://store.steampowered.com",
+          "winget_id": "Valve.Steam",
+          "detect_display_name": "Steam",
+          "icon": "gamepad-2",
+          "accent_color": "#66C0F4",
+          "open_source": false
+        },
+        {
+          "id": "epic-games-preview",
+          "name": "Epic Games Launcher (Beta en Rust)",
+          "description": "Nueva versión oficial ligera y rápida del lanzador de Epic Games rediseñada con Rust y Tauri.",
+          "homepage": "https://launcher.epicgames.com/",
+          "download_url": "https://launcher.epicgames.com/",
+          "detect_paths": ["%LOCALAPPDATA%\\Epic Games\\Launcher"],
+          "detect_display_name": "Epic Games Launcher",
+          "icon": "flame",
+          "accent_color": "#E2E8F0",
+          "open_source": false
+        },
+        {
+          "id": "rockstar-launcher",
+          "name": "Rockstar Games Launcher",
+          "description": "Lanzador oficial de Rockstar Games para gestionar y actualizar GTA, Red Dead Redemption y más.",
+          "homepage": "https://socialclub.rockstargames.com/rockstar-games-launcher",
+          "winget_id": "RockstarGames.Launcher",
+          "detect_paths": ["%PROGRAMFILES%\\Rockstar Games\\Launcher"],
+          "detect_display_name": "Rockstar Games Launcher",
+          "icon": "crosshair",
+          "accent_color": "#FCBF1E",
+          "open_source": false
+        }
+      ]
+    },
+    {
+      "id": "multimedia",
+      "title": "Multimedia, audio, vídeo e IA",
+      "description": "Reproductores de música y vídeo, códecs, conversión profesional, grabación y escalado de imágenes con IA.",
+      "items": [
+        {
+          "id": "namida",
+          "name": "Namida",
+          "description": "Reproductor de música y vídeo moderno y elegante de código abierto con letras sincronizadas y temas dinámicos.",
+          "repo_url": "https://github.com/namidaco/namida",
+          "homepage": "https://github.com/namidaco/namida",
+          "winget_id": "namidaco.Namida",
+          "detect_paths": ["%PROGRAMFILES%\\Namida"],
+          "detect_display_name": "Namida",
+          "icon": "music",
+          "accent_color": "#EC4899",
+          "open_source": true
+        },
         {
           "id": "upscayl",
           "name": "UpScayl",
@@ -591,18 +721,36 @@
           "homepage": "https://upscayl.org",
           "winget_id": "Upscayl.Upscayl",
           "detect_paths": ["%PROGRAMFILES%\\Upscayl"],
+          "detect_display_name": "Upscayl",
+          "icon": "sparkles",
+          "accent_color": "#A855F7",
+          "open_source": true
+        },
+        {
+          "id": "shutter-encoder",
+          "name": "Shutter Encoder",
+          "description": "Conversor profesional y gratuito de vídeo, audio e imagen basado en FFmpeg.",
+          "repo_url": "https://github.com/paulpacifico/shutter-encoder",
+          "homepage": "https://www.shutterencoder.com",
+          "winget_id": "PaulPacifico.ShutterEncoder",
+          "detect_paths": ["%PROGRAMFILES%\\Shutter Encoder"],
+          "detect_display_name": "Shutter Encoder",
+          "icon": "clapperboard",
+          "accent_color": "#06B6D4",
           "open_source": true
         },
         {
           "id": "klite-mega",
           "name": "K-Lite Codec Pack Mega (con Media Player Classic)",
-          "description": "Paquete completo de códecs de audio y vídeo junto con el reproductor Media Player Classic (MPC-HC) para reproducir cualquier formato.",
+          "description": "Paquete completo de códecs de audio y vídeo junto con Media Player Classic (MPC-HC).",
           "homepage": "https://codecguide.com/download_k-lite_codec_pack_mega.htm",
           "winget_id": "CodecGuide.K-LiteCodecPack.Mega",
           "detect_paths": [
             "%PROGRAMFILES(X86)%\\K-Lite Codec Pack\\MPC-HC64\\mpc-hc64.exe",
             "%PROGRAMFILES(X86)%\\K-Lite Codec Pack"
           ],
+          "icon": "play",
+          "accent_color": "#3B82F6",
           "open_source": false
         },
         {
@@ -612,6 +760,8 @@
           "repo_url": "https://github.com/videolan/vlc",
           "homepage": "https://www.videolan.org/vlc/",
           "winget_id": "VideoLAN.VLC",
+          "icon": "tv",
+          "accent_color": "#FF8800",
           "open_source": true
         },
         {
@@ -621,15 +771,255 @@
           "repo_url": "https://github.com/obsproject/obs-studio",
           "homepage": "https://obsproject.com",
           "winget_id": "OBSProject.OBSStudio",
+          "icon": "video",
+          "accent_color": "#94A3B8",
+          "open_source": true
+        }
+      ]
+    },
+    {
+      "id": "artcraft",
+      "title": "Suite ArtCraft (programas individuales)",
+      "description": "Elige e instala únicamente las aplicaciones de ArtCraft que realmente uses. Cada programa se detecta e instala por separado.",
+      "items": [
+        {
+          "id": "artcraft-app",
+          "name": "ArtCraft",
+          "description": "IDE para crear imágenes y vídeo con IA: composición 2D, escenas 3D y elección de modelos.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.ArtCraft",
+          "detect_paths": ["%PROGRAMFILES%\\ArtCraft"],
+          "detect_display_name": "ArtCraft",
+          "icon": "sparkles",
+          "accent_color": "#A855F7",
           "open_source": true
         },
         {
-          "id": "notepadpp",
-          "name": "Notepad++",
-          "description": "Editor de texto y código fuente rápido para Windows con resaltado de sintaxis y plugins.",
-          "repo_url": "https://github.com/notepad-plus-plus/notepad-plus-plus",
-          "homepage": "https://notepad-plus-plus.org",
-          "winget_id": "Notepad++.Notepad++",
+          "id": "artcraft-launcher",
+          "name": "ArtCraft Launcher",
+          "description": "Lanzador oficial para gestionar y actualizar las aplicaciones de la suite ArtCraft.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.CraftLauncher",
+          "detect_paths": [
+            "%LOCALAPPDATA%\\Programs\\ArtCraft Launcher",
+            "%PROGRAMFILES%\\ArtCraft Launcher"
+          ],
+          "detect_display_name": "ArtCraft Launcher",
+          "icon": "rocket",
+          "accent_color": "#6366F1",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-photocraft",
+          "name": "PhotoCraft",
+          "description": "Editor de imágenes y fotografía por capas.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.PhotoCraft",
+          "detect_paths": ["%PROGRAMFILES%\\PhotoCraft"],
+          "detect_display_name": "PhotoCraft",
+          "icon": "camera",
+          "accent_color": "#38BDF8",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-vectorcraft",
+          "name": "VectorCraft",
+          "description": "Editor de gráficos vectoriales e ilustraciones.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.VectorCraft",
+          "detect_paths": ["%PROGRAMFILES%\\VectorCraft"],
+          "detect_display_name": "VectorCraft",
+          "icon": "palette",
+          "accent_color": "#F59E0B",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-designcraft",
+          "name": "DesignCraft",
+          "description": "Maquetación y diseño editorial de páginas y publicaciones.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.DesignCraft",
+          "detect_paths": ["%PROGRAMFILES%\\DesignCraft"],
+          "detect_display_name": "DesignCraft",
+          "icon": "layers",
+          "accent_color": "#EC4899",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-filmcraft",
+          "name": "FilmCraft",
+          "description": "Editor de vídeo multipista para montaje y producción.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.FilmCraft",
+          "detect_paths": ["%PROGRAMFILES%\\FilmCraft"],
+          "detect_display_name": "FilmCraft",
+          "icon": "film",
+          "accent_color": "#8B5CF6",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-effectcraft",
+          "name": "EffectCraft",
+          "description": "Composición visual, motion graphics y efectos especiales.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.EffectCraft",
+          "detect_paths": ["%PROGRAMFILES%\\EffectCraft"],
+          "detect_display_name": "EffectCraft",
+          "icon": "zap",
+          "accent_color": "#C084FC",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-lightcraft",
+          "name": "LightCraft",
+          "description": "Revelado digital, catalogación y etalonaje de fotografías.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.LightCraft",
+          "detect_paths": ["%PROGRAMFILES%\\LightCraft"],
+          "detect_display_name": "LightCraft",
+          "icon": "compass",
+          "accent_color": "#0EA5E9",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-soundcraft",
+          "name": "SoundCraft",
+          "description": "Edición, mezcla y producción de audio multipista.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.SoundCraft",
+          "detect_paths": ["%PROGRAMFILES%\\SoundCraft"],
+          "detect_display_name": "SoundCraft",
+          "icon": "music",
+          "accent_color": "#10B981",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-pdfcraft",
+          "name": "PdfCraft",
+          "description": "Lector, anotador y editor de documentos PDF.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.PdfCraft",
+          "detect_paths": ["%PROGRAMFILES%\\PdfCraft"],
+          "detect_display_name": "PdfCraft",
+          "icon": "file-text",
+          "accent_color": "#EF4444",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-gridcraft",
+          "name": "GridCraft",
+          "description": "Hojas de cálculo, tablas y análisis de datos.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.GridCraft",
+          "detect_paths": ["%PROGRAMFILES%\\GridCraft"],
+          "detect_display_name": "GridCraft",
+          "icon": "blocks",
+          "accent_color": "#22C55E",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-deckcraft",
+          "name": "DeckCraft",
+          "description": "Creación y diseño de presentaciones con diapositivas.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.DeckCraft",
+          "detect_paths": ["%PROGRAMFILES%\\DeckCraft"],
+          "detect_display_name": "DeckCraft",
+          "icon": "monitor",
+          "accent_color": "#F97316",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-wordcraft",
+          "name": "WordCraft",
+          "description": "Procesador de textos moderno para documentos y redacción.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.WordCraft",
+          "detect_paths": ["%PROGRAMFILES%\\WordCraft"],
+          "detect_display_name": "WordCraft",
+          "icon": "file-text",
+          "accent_color": "#3B82F6",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-figcraft",
+          "name": "FigCraft",
+          "description": "Diseño colaborativo de interfaces y prototipos UI/UX.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.FigCraft",
+          "detect_paths": [
+            "%PROGRAMFILES%\\FigCraft",
+            "%LOCALAPPDATA%\\Programs\\FigCraft"
+          ],
+          "detect_display_name": "FigCraft",
+          "icon": "box",
+          "accent_color": "#F43F5E",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-cadcraft",
+          "name": "CADCraft",
+          "description": "Diseño asistido por computadora y modelado técnico CAD.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.CadCraft",
+          "detect_paths": ["%PROGRAMFILES%\\CADCraft"],
+          "detect_display_name": "CADCraft",
+          "icon": "wrench",
+          "accent_color": "#06B6D4",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-materialcraft",
+          "name": "MaterialCraft",
+          "description": "Creación y ajuste de materiales PBR para escenas 3D.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.MaterialCraft",
+          "detect_paths": ["%PROGRAMFILES%\\MaterialCraft"],
+          "detect_display_name": "MaterialCraft",
+          "icon": "layers",
+          "accent_color": "#14B8A6",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-texturecraft",
+          "name": "TextureCraft",
+          "description": "Pintura y generación de texturas para modelos 3D.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.TextureCraft",
+          "detect_paths": ["%PROGRAMFILES%\\TextureCraft"],
+          "detect_display_name": "TextureCraft",
+          "icon": "palette",
+          "accent_color": "#D946EF",
+          "open_source": true
+        },
+        {
+          "id": "artcraft-craftanything",
+          "name": "Craft Anything",
+          "description": "Utilidad de creación rápida dentro del ecosistema ArtCraft.",
+          "repo_url": "https://github.com/storytold/artcraft",
+          "homepage": "https://getartcraft.com/",
+          "winget_id": "ArtCraft.CraftAnything",
+          "detect_paths": ["%PROGRAMFILES%\\Craft Anything"],
+          "detect_display_name": "Craft Anything",
+          "icon": "sparkles",
+          "accent_color": "#84CC16",
           "open_source": true
         }
       ]

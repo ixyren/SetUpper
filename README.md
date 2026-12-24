@@ -2,7 +2,9 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.3.0)
+## Características (v0.4.0)
+
+- **Fuente Google Sans** incrustada, **barra de título personalizada** en Rust, **pantalla animada de apertura (splash)** mientras analiza el sistema, **scroll suave**, **iconos personalizados por app** y **efectos de sonido sutiles** (*pop* al instalar y campanita al finalizar la cola).
 
 - **Flujo guiado paso a paso (timeline)** sin barra lateral ni distracciones: cada paso muestra su descripción, progreso y botones de instalación directa.
 - **Logo e icono propio** incrustado en la interfaz, el ejecutable y el instalador de Velopack.
@@ -16,13 +18,13 @@ Asistente de escritorio en **Rust** para Windows que organiza paso a paso los dr
 - **Catálogo editable con migración automática** en `%APPDATA%\SetUpper\catalog.json` y recarga en caliente con `notify`.
 - **Actualizaciones automáticas** mediante **Velopack** desde GitHub Releases.
 
-## Formato del catálogo (`catalog.json` v6)
+## Formato del catálogo (`catalog.json` v7)
 
-Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo anterior (v1–v5), SetUpper lo respalda automáticamente en `catalog.v<N>.bak.json` y actualiza al formato v6.
+Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo anterior (v1–v6), SetUpper lo respalda automáticamente en `catalog.v<N>.bak.json` y actualiza al formato v7.
 
 ```json
 {
-  "version": 6,
+  "version": 7,
   "steps": [
     {
       "id": "mi-paso",
@@ -42,6 +44,8 @@ Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\Set
           "detect_paths": ["%PROGRAMFILES%\\MiApp"],
           "detect_display_name": "Mi App",
           "confirm_message": null,
+          "icon": "package",
+          "accent_color": "#3B82F6",
           "open_source": true
         }
       ]

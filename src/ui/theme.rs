@@ -81,18 +81,28 @@ impl Palette {
     }
 }
 
+/// Parsea un color hexadecimal `#RRGGBB` en `Hsla`.
+pub fn parse_hex_color(hex: &str) -> Option<Hsla> {
+    let clean = hex.trim().trim_start_matches('#');
+    if clean.len() != 6 {
+        return None;
+    }
+    let val = u32::from_str_radix(clean, 16).ok()?;
+    Some(rgb(val).into())
+}
+
 /// Icono Lucide asociado a cada paso del asistente.
 pub fn step_icon(step_id: &str) -> IconName {
     match step_id.trim().to_ascii_lowercase().as_str() {
-        "vcredist" => IconName::Package,
-        "directx" => IconName::Gamepad2,
-        "gpu" => IconName::Cpu,
-        "antigravity" => IconName::Code,
-        "rustyfiles" => IconName::Folder,
-        "artcraft" => IconName::Palette,
-        "navegador" => IconName::Globe,
+        "runtimes" => IconName::Blocks,
+        "drivers" => IconName::Cpu,
+        "desarrollo" => IconName::Code,
+        "sistema" => IconName::Wrench,
         "mis-apps" => IconName::Sparkles,
-        "utilidades" => IconName::Wrench,
+        "internet" => IconName::Globe,
+        "gaming" => IconName::Gamepad2,
+        "multimedia" => IconName::Play,
+        "artcraft" => IconName::Palette,
         _ => IconName::Package,
     }
 }
@@ -100,15 +110,15 @@ pub fn step_icon(step_id: &str) -> IconName {
 /// Acento cromático sutil para cada paso.
 pub fn step_tint(step_id: &str) -> Hsla {
     match step_id.trim().to_ascii_lowercase().as_str() {
-        "vcredist" => rgb(0x60a5fa).into(),
-        "directx" => rgb(0x818cf8).into(),
-        "gpu" => rgb(0x34d399).into(),
-        "antigravity" => rgb(0xa78bfa).into(),
-        "rustyfiles" => rgb(0xfbbf24).into(),
-        "artcraft" => rgb(0xf472b6).into(),
-        "navegador" => rgb(0x38bdf8).into(),
+        "runtimes" => rgb(0x60a5fa).into(),
+        "drivers" => rgb(0x34d399).into(),
+        "desarrollo" => rgb(0xa78bfa).into(),
+        "sistema" => rgb(0xfbbf24).into(),
         "mis-apps" => rgb(0xc084fc).into(),
-        "utilidades" => rgb(0xfb923c).into(),
+        "internet" => rgb(0x38bdf8).into(),
+        "gaming" => rgb(0xf43f5e).into(),
+        "multimedia" => rgb(0xfb923c).into(),
+        "artcraft" => rgb(0xf472b6).into(),
         _ => rgb(0x94a3b8).into(),
     }
 }
@@ -117,4 +127,59 @@ pub fn step_tint_soft(step_id: &str) -> Hsla {
     let mut c = step_tint(step_id);
     c.a = 0.14;
     c
+}
+
+/// Icono Lucide personalizado por aplicación, con fallback al icono de su paso.
+pub fn item_icon(icon_key: Option<&str>, step_id: &str) -> IconName {
+    let Some(key) = icon_key else {
+        return step_icon(step_id);
+    };
+    match key.trim().to_ascii_lowercase().as_str() {
+        "activity" => IconName::Activity,
+        "cpu" => IconName::Cpu,
+        "gamepad-2" => IconName::Gamepad2,
+        "mouse" => IconName::Mouse,
+        "headphones" => IconName::Headphones,
+        "shield" => IconName::Shield,
+        "lock" => IconName::Lock,
+        "lock-open" => IconName::LockOpen,
+        "send" => IconName::Send,
+        "message-circle" => IconName::MessageCircle,
+        "music" => IconName::Music,
+        "video" => IconName::Video,
+        "scissors" => IconName::Scissors,
+        "mic" => IconName::Mic,
+        "pin" => IconName::Pin,
+        "magnet" => IconName::Magnet,
+        "share-2" => IconName::Share2,
+        "hard-drive" => IconName::HardDrive,
+        "zap" => IconName::Zap,
+        "flame" => IconName::Flame,
+        "globe" => IconName::Globe,
+        "code" => IconName::Code,
+        "folder" => IconName::Folder,
+        "palette" => IconName::Palette,
+        "wrench" => IconName::Wrench,
+        "package" => IconName::Package,
+        "sparkles" => IconName::Sparkles,
+        "camera" => IconName::Camera,
+        "film" => IconName::Film,
+        "clapperboard" => IconName::Clapperboard,
+        "file-text" => IconName::FileText,
+        "play" => IconName::Play,
+        "tv" => IconName::Tv,
+        "layers" => IconName::Layers,
+        "terminal" => IconName::Terminal,
+        "blocks" => IconName::Blocks,
+        "download" => IconName::Download,
+        "radio" => IconName::Radio,
+        "compass" => IconName::Compass,
+        "box" => IconName::Box,
+        "rocket" => IconName::Rocket,
+        "skull" => IconName::Skull,
+        "crosshair" => IconName::Crosshair,
+        "git-branch" => IconName::GitBranch,
+        "monitor" => IconName::Monitor,
+        _ => step_icon(step_id),
+    }
 }

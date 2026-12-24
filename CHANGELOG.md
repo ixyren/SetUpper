@@ -3,6 +3,21 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-24
+
+### Añadido
+- **Fuente `Google Sans`** (variable OFL) incrustada y aplicada en toda la aplicación.
+- **Barra de título personalizada en Rust** (`TitleBar` de `gpui-component`) sin la barra nativa de Windows, con logo, versión y botón para activar/silenciar los sonidos.
+- **Pantalla animada de apertura (splash)** que realiza la detección de GPU, paquetes `winget` y registro `Uninstall` en segundo plano antes de revelar la lista principal con transición suave.
+- **Scroll suave** interpolado con rueda del ratón (`ScrollHandle`) y transiciones de despliegue/hover más fluidas.
+- **Efectos de sonido sutiles** sintetizados en memoria (`src/sound.rs` vía `PlaySoundW`): *pop* al pulsar instalar y campanita suave al finalizar la cola.
+- **Iconos y colores personalizados por aplicación** (`icon` y `accent_color` en `catalog.json`).
+- Nuevas aplicaciones: **Argus**, **Logitech G HUB**, **ATK HUB**, **.NET Desktop Runtime (8/9/10)**, **ASP.NET Core Runtime (8/9/10)**, **Bitwarden**, **Quick Share de Google**, **IM-Magic Partition Resizer Free**, **IObit Unlocker**, **Archetype**, **SuperDuperF4**, **Telegram Desktop**, **qBittorrent**, **Nickvision Parabolic**, **Steam**, **Epic Games Launcher (Beta en Rust)**, **Rockstar Games Launcher**, **Namida** y **Shutter Encoder**.
+
+### Cambiado
+- **Catálogo reorganizado a v7** en 9 categorías claras: *Librerías base del sistema*, *Drivers y periféricos*, *Desarrollo y Antigravity*, *Sistema y utilidades esenciales*, *Tus aplicaciones (iXyren)* (con **Supp** movida aquí), *Navegador, comunicación y descargas*, *Juegos y launchers*, *Multimedia, audio, vídeo e IA* y *Suite ArtCraft*.
+- Detección por `DisplayName` mejorada para reconocer nombres con versión pegada o separada por espacio (p. ej. `ATK HUB3.2.16`, `Upscayl 2.15.0`, `Nickvision Parabolic 2026.5.0`).
+
 ## [0.3.0] - 2026-12-24
 
 ### Añadido
