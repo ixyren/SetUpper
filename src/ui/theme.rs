@@ -1,83 +1,86 @@
 use gpui_kit::{Hsla, assets::IconName, hsla, rgb};
 
-/// Paleta sobria y moderna en modo oscuro para SetUpper.
+/// Paleta sobria y cuadriculada en tonos grafito/acero para SetUpper.
 pub struct Palette;
 
 impl Palette {
     pub fn bg() -> Hsla {
-        rgb(0x0b0e14).into()
+        rgb(0x0b0c0e).into()
     }
     pub fn header() -> Hsla {
-        rgb(0x0e1219).into()
+        rgb(0x101114).into()
     }
     pub fn surface() -> Hsla {
-        rgb(0x131822).into()
+        rgb(0x141619).into()
     }
     pub fn surface_current() -> Hsla {
-        rgb(0x171e2b).into()
+        rgb(0x181a1e).into()
     }
     pub fn surface_hover() -> Hsla {
-        rgb(0x1c2433).into()
+        rgb(0x1d2025).into()
     }
     pub fn row_bg() -> Hsla {
-        rgb(0x0f141d).into()
+        rgb(0x101215).into()
     }
     pub fn row_hover() -> Hsla {
-        rgb(0x171f2e).into()
+        rgb(0x181b20).into()
     }
     pub fn border() -> Hsla {
-        rgb(0x232b39).into()
+        rgb(0x282b30).into()
+    }
+    pub fn border_strong() -> Hsla {
+        rgb(0x3e434c).into()
     }
     pub fn border_hover() -> Hsla {
-        rgb(0x36435a).into()
-    }
-    pub fn border_accent() -> Hsla {
-        rgb(0x3b82f6).into()
+        rgb(0x4c525d).into()
     }
     pub fn border_success() -> Hsla {
-        hsla(0.39, 0.71, 0.45, 0.45)
+        hsla(0.39, 0.55, 0.42, 0.55)
     }
     pub fn rail_line() -> Hsla {
-        rgb(0x252e3e).into()
+        rgb(0x2c3037).into()
+    }
+    pub fn dot_pending() -> Hsla {
+        rgb(0x4b5058).into()
+    }
+    pub fn dot_pending_border() -> Hsla {
+        rgb(0x6e747f).into()
     }
     pub fn text() -> Hsla {
-        rgb(0xeaf0f8).into()
+        rgb(0xe8eaed).into()
     }
     pub fn text_muted() -> Hsla {
-        rgb(0x94a0b3).into()
+        rgb(0x9aa0a8).into()
     }
     pub fn text_subtle() -> Hsla {
-        rgb(0x647185).into()
+        rgb(0x6a707a).into()
     }
     pub fn accent() -> Hsla {
-        rgb(0x3b82f6).into()
-    }
-    pub fn accent_purple() -> Hsla {
-        rgb(0x7c3aed).into()
+        rgb(0x608fd4).into()
     }
     pub fn accent_soft() -> Hsla {
-        hsla(0.60, 0.90, 0.60, 0.14)
+        hsla(0.59, 0.58, 0.60, 0.14)
     }
     pub fn success() -> Hsla {
-        rgb(0x22c55e).into()
+        rgb(0x34b86a).into()
     }
     pub fn success_soft() -> Hsla {
-        hsla(0.39, 0.71, 0.45, 0.14)
+        hsla(0.40, 0.56, 0.46, 0.14)
     }
     pub fn warning() -> Hsla {
-        rgb(0xf59e0b).into()
+        rgb(0xd99b26).into()
     }
     pub fn warning_soft() -> Hsla {
-        hsla(0.10, 0.92, 0.50, 0.14)
+        hsla(0.11, 0.72, 0.50, 0.14)
     }
     pub fn danger() -> Hsla {
-        rgb(0xef4444).into()
+        rgb(0xd9534f).into()
     }
     pub fn danger_soft() -> Hsla {
-        hsla(0.0, 0.84, 0.60, 0.14)
+        hsla(0.0, 0.66, 0.58, 0.14)
     }
     pub fn chip_bg() -> Hsla {
-        rgb(0x1d2533).into()
+        rgb(0x1b1e23).into()
     }
 }
 
@@ -105,28 +108,6 @@ pub fn step_icon(step_id: &str) -> IconName {
         "artcraft" => IconName::Palette,
         _ => IconName::Package,
     }
-}
-
-/// Acento cromático sutil para cada paso.
-pub fn step_tint(step_id: &str) -> Hsla {
-    match step_id.trim().to_ascii_lowercase().as_str() {
-        "runtimes" => rgb(0x60a5fa).into(),
-        "drivers" => rgb(0x34d399).into(),
-        "desarrollo" => rgb(0xa78bfa).into(),
-        "sistema" => rgb(0xfbbf24).into(),
-        "mis-apps" => rgb(0xc084fc).into(),
-        "internet" => rgb(0x38bdf8).into(),
-        "gaming" => rgb(0xf43f5e).into(),
-        "multimedia" => rgb(0xfb923c).into(),
-        "artcraft" => rgb(0xf472b6).into(),
-        _ => rgb(0x94a3b8).into(),
-    }
-}
-
-pub fn step_tint_soft(step_id: &str) -> Hsla {
-    let mut c = step_tint(step_id);
-    c.a = 0.14;
-    c
 }
 
 /// Icono Lucide personalizado por aplicación, con fallback al icono de su paso.

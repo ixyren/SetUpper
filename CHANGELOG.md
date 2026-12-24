@@ -3,6 +3,13 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-24
+
+### Cambiado
+- **Indicador izquierdo simplificado:** se sustituyen los números del riel por un circulito gris discreto cuando faltan apps por instalar en la categoría (manteniendo el check verde al completarse).
+- **Drivers de AMD siempre visibles:** en *Drivers y periféricos* ahora se muestran siempre tanto **NVIDIA App** como **AMD Software: Adrenalin Edition**, ordenando primero la GPU detectada en el equipo y conservando la insignia *Detectada en tu PC* y la seguridad en instalaciones por lote.
+- **Rediseño visual sobrio y cuadriculado:** nueva paleta oscura neutra grafito/acero, tarjetas y filas rectangulares en cuadrícula con divisores de 1 px, etiquetas con borde recto, marcos cuadrados para los iconos (conservando las sombras y los PNG reales), splash con marco arquitectónico y barras de progreso planas sin degradado violeta.
+
 ## [0.5.0] - 2026-12-24
 
 ### Añadido

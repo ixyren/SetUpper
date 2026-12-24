@@ -1,4 +1,4 @@
-use super::theme::{Palette, item_icon, parse_hex_color, step_icon, step_tint, step_tint_soft};
+use super::theme::{Palette, item_icon, parse_hex_color, step_icon};
 use crate::catalog::{Item, Step};
 use crate::gpu::GpuVendor;
 use crate::icons;
@@ -51,85 +51,80 @@ pub fn render_step<V: 'static>(
     let step_id_toggle = step_id.clone();
     let step_id_batch = step_id.clone();
 
-    let (circle_bg, circle_border, circle_fg) = if props.is_completed {
-        (Palette::success_soft(), Palette::success(), Palette::success())
-    } else if props.is_current {
-        (Palette::accent(), Palette::accent(), Palette::text())
-    } else {
-        (Palette::surface(), Palette::border(), Palette::text_subtle())
-    };
-
-    let circle_content: AnyElement = if props.is_completed {
-        Icon::new(IconName::Check)
-            .text_color(circle_fg)
-            .into_any_element()
+    let rail = if props.is_completed {
+        div()
+            .w(px(22.0))
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .items_center()
+            .child(
+                div()
+                    .w(px(22.0))
+                    .h(px(22.0))
+                    .mt(px(18.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .size(px(18.0))
+                            .rounded_full()
+                            .bg(Palette::success_soft())
+                            .border_1()
+                            .border_color(Palette::success())
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_xs()
+                            .child(Icon::new(IconName::Check).text_color(Palette::success())),
+                    ),
+            )
+            .when(!props.is_last, |this| {
+                this.child(
+                    div()
+                        .flex_1()
+                        .w(px(1.0))
+                        .my_1()
+                        .min_h(px(14.0))
+                        .bg(Palette::border_success()),
+                )
+            })
     } else {
         div()
-            .text_sm()
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(circle_fg)
-            .child(format!("{}", props.index + 1))
-            .into_any_element()
-    };
-
-    // Anillo sutil estático en el paso actual (evita repintados continuos en reposo)
-    let halo = if props.is_current {
-        let mut ring = Palette::accent();
-        ring.a = 0.22;
-        Some(
-            div()
-                .absolute()
-                .size(px(40.0))
-                .rounded_full()
-                .bg(ring),
-        )
-    } else {
-        None
-    };
-
-    let rail = div()
-        .w(px(40.0))
-        .flex_shrink_0()
-        .flex()
-        .flex_col()
-        .items_center()
-        .child(
-            div()
-                .relative()
-                .w(px(40.0))
-                .h(px(40.0))
-                .mt(px(14.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .when_some(halo, |this, h| this.child(h))
-                .child(
-                    div()
-                        .size(px(32.0))
-                        .rounded_full()
-                        .bg(circle_bg)
-                        .border_1()
-                        .border_color(circle_border)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(circle_content),
-                ),
-        )
-        .when(!props.is_last, |this| {
-            this.child(
+            .w(px(22.0))
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .items_center()
+            .child(
                 div()
-                    .flex_1()
-                    .w(px(2.0))
-                    .my_1()
-                    .min_h(px(18.0))
-                    .bg(if props.is_completed {
-                        Palette::border_success()
-                    } else {
-                        Palette::rail_line()
-                    }),
+                    .w(px(22.0))
+                    .h(px(22.0))
+                    .mt(px(18.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .size(px(12.0))
+                            .rounded_full()
+                            .bg(Palette::dot_pending())
+                            .border_1()
+                            .border_color(Palette::dot_pending_border()),
+                    ),
             )
-        });
+            .when(!props.is_last, |this| {
+                this.child(
+                    div()
+                        .flex_1()
+                        .w(px(1.0))
+                        .my_1()
+                        .min_h(px(14.0))
+                        .bg(Palette::rail_line()),
+                )
+            })
+    };
 
     let card_bg = if props.is_current {
         Palette::surface_current()
@@ -137,11 +132,24 @@ pub fn render_step<V: 'static>(
         Palette::surface()
     };
     let card_border = if props.is_current {
-        Palette::border_accent()
+        Palette::border_strong()
     } else if props.is_completed {
         Palette::border_success()
     } else {
         Palette::border()
+    };
+
+    let step_icon_color = if props.is_completed {
+        Palette::success()
+    } else if props.is_current || props.is_expanded {
+        Palette::text()
+    } else {
+        Palette::text_muted()
+    };
+    let step_icon_border = if props.is_completed {
+        Palette::border_success()
+    } else {
+        Palette::border_strong()
     };
 
     let counter_text = if props.is_download_only {
@@ -188,14 +196,16 @@ pub fn render_step<V: 'static>(
                 .flex_1()
                 .child(
                     div()
-                        .size(px(36.0))
+                        .size(px(34.0))
                         .flex_shrink_0()
-                        .rounded_lg()
-                        .bg(step_tint_soft(&step_id))
+                        .rounded(px(2.0))
+                        .bg(Palette::row_bg())
+                        .border_1()
+                        .border_color(step_icon_border)
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(Icon::new(step_icon(&step_id)).text_color(step_tint(&step_id))),
+                        .child(Icon::new(step_icon(&step_id)).text_color(step_icon_color)),
                 )
                 .child(
                     div()
@@ -220,7 +230,13 @@ pub fn render_step<V: 'static>(
                                     div()
                                         .px_2()
                                         .py_0p5()
-                                        .rounded_full()
+                                        .rounded(px(2.0))
+                                        .border_1()
+                                        .border_color(if props.is_completed {
+                                            Palette::border_success()
+                                        } else {
+                                            Palette::border()
+                                        })
                                         .bg(if props.is_completed {
                                             Palette::success_soft()
                                         } else {
@@ -270,7 +286,11 @@ pub fn render_step<V: 'static>(
             let sid = props.step.id.clone();
             rows.push(
                 div()
-                    .mb_2()
+                    .px_4()
+                    .py_2p5()
+                    .bg(Palette::surface())
+                    .border_b_1()
+                    .border_color(Palette::border())
                     .child(
                         Button::new(SharedString::from(format!("inst-step-compact-{sid}")))
                             .primary()
@@ -283,7 +303,8 @@ pub fn render_step<V: 'static>(
                     .into_any_element(),
             );
         }
-        for item in props.visible_items {
+        let items_len = props.visible_items.len();
+        for (item_idx, item) in props.visible_items.iter().enumerate() {
             let status = props
                 .statuses
                 .get(&item.id)
@@ -294,6 +315,7 @@ pub fn render_step<V: 'static>(
                 item,
                 &status,
                 props.compact,
+                item_idx + 1 == items_len,
                 props.gpu,
                 cx,
                 on_install_item,
@@ -304,14 +326,11 @@ pub fn render_step<V: 'static>(
         Some(
             div()
                 .id(SharedString::from(format!("body-wrap-{}", props.step.id)))
-                .px_4()
-                .pb_4()
-                .pt_2()
                 .border_t_1()
                 .border_color(Palette::border())
+                .bg(Palette::row_bg())
                 .flex()
                 .flex_col()
-                .gap_2()
                 .children(rows)
                 .with_animation(
                     SharedString::from(format!("body-{}-{}", props.step.id, props.expand_epoch)),
@@ -326,8 +345,8 @@ pub fn render_step<V: 'static>(
     let card = div()
         .flex_1()
         .min_w_0()
-        .mb(if props.is_last { px(0.0) } else { px(16.0) })
-        .rounded_xl()
+        .mb(if props.is_last { px(0.0) } else { px(10.0) })
+        .rounded(px(2.0))
         .overflow_hidden()
         .bg(card_bg)
         .border_1()
@@ -351,7 +370,7 @@ pub fn render_step<V: 'static>(
         .w_full()
         .flex()
         .flex_row()
-        .gap_3()
+        .gap_2p5()
         .child(rail)
         .child(card)
         .with_animation(
@@ -371,6 +390,7 @@ fn render_item_row<V: 'static>(
     item: &Item,
     status: &InstallStatus,
     compact: bool,
+    is_last_row: bool,
     gpu: GpuVendor,
     cx: &mut Context<V>,
     on_install_item: impl Fn(&mut V, String, &mut Window, &mut Context<V>) + Copy + 'static,
@@ -388,9 +408,11 @@ fn render_item_row<V: 'static>(
         InstallStatus::Idle => None,
         InstallStatus::Queued => Some(
             div()
-                .px_2()
+                .px_1p5()
                 .py_0p5()
-                .rounded_full()
+                .rounded(px(2.0))
+                .border_1()
+                .border_color(Palette::border())
                 .bg(Palette::chip_bg())
                 .text_xs()
                 .text_color(Palette::text_muted())
@@ -401,9 +423,11 @@ fn render_item_row<V: 'static>(
                 .flex()
                 .items_center()
                 .gap_1p5()
-                .px_2()
+                .px_1p5()
                 .py_0p5()
-                .rounded_full()
+                .rounded(px(2.0))
+                .border_1()
+                .border_color(Palette::accent())
                 .bg(Palette::accent_soft())
                 .text_xs()
                 .text_color(Palette::accent())
@@ -415,9 +439,11 @@ fn render_item_row<V: 'static>(
                 .flex()
                 .items_center()
                 .gap_1()
-                .px_2()
+                .px_1p5()
                 .py_0p5()
-                .rounded_full()
+                .rounded(px(2.0))
+                .border_1()
+                .border_color(Palette::border_success())
                 .bg(Palette::success_soft())
                 .text_xs()
                 .text_color(Palette::success())
@@ -429,9 +455,11 @@ fn render_item_row<V: 'static>(
                 .flex()
                 .items_center()
                 .gap_1()
-                .px_2()
+                .px_1p5()
                 .py_0p5()
-                .rounded_full()
+                .rounded(px(2.0))
+                .border_1()
+                .border_color(Palette::danger())
                 .bg(Palette::danger_soft())
                 .text_xs()
                 .text_color(Palette::danger())
@@ -454,11 +482,11 @@ fn render_item_row<V: 'static>(
         .accent_color
         .as_deref()
         .and_then(parse_hex_color)
-        .unwrap_or_else(|| step_tint(step_id));
+        .unwrap_or_else(Palette::text_muted);
     let mut badge_bg = badge_color;
     badge_bg.a = 0.12;
     let mut badge_border = badge_color;
-    badge_border.a = 0.26;
+    badge_border.a = 0.28;
     let app_shadow = vec![BoxShadow {
         color: hsla(0.0, 0.0, 0.0, 0.45),
         offset: point(px(0.0), px(3.0)),
@@ -469,22 +497,22 @@ fn render_item_row<V: 'static>(
 
     let icon_badge = if let Some(real_icon) = icons::get_app_icon(&item.id) {
         div()
-            .size(px(38.0))
+            .size(px(36.0))
             .flex_shrink_0()
-            .rounded_xl()
-            .bg(Palette::surface_current())
+            .rounded(px(3.0))
+            .bg(Palette::surface())
             .border_1()
-            .border_color(Palette::border_hover())
+            .border_color(Palette::border_strong())
             .shadow(app_shadow)
             .flex()
             .items_center()
             .justify_center()
-            .child(img(real_icon).size(px(26.0)).rounded_md())
+            .child(img(real_icon).size(px(24.0)).rounded(px(2.0)))
     } else {
         div()
-            .size(px(38.0))
+            .size(px(36.0))
             .flex_shrink_0()
-            .rounded_xl()
+            .rounded(px(3.0))
             .bg(badge_bg)
             .border_1()
             .border_color(badge_border)
@@ -519,7 +547,9 @@ fn render_item_row<V: 'static>(
                         div()
                             .px_1p5()
                             .py_0p5()
-                            .rounded_sm()
+                            .rounded(px(2.0))
+                            .border_1()
+                            .border_color(Palette::border_success())
                             .bg(Palette::success_soft())
                             .text_xs()
                             .text_color(Palette::success())
@@ -531,7 +561,9 @@ fn render_item_row<V: 'static>(
                         div()
                             .px_1p5()
                             .py_0p5()
-                            .rounded_sm()
+                            .rounded(px(2.0))
+                            .border_1()
+                            .border_color(Palette::accent())
                             .bg(Palette::accent_soft())
                             .text_xs()
                             .text_color(Palette::accent())
@@ -628,15 +660,12 @@ fn render_item_row<V: 'static>(
         .child(action_btn);
 
     let row = div()
-        .px_3p5()
+        .px_4()
         .py_3()
-        .rounded_lg()
         .bg(Palette::row_bg())
-        .border_1()
-        .border_color(Palette::border())
-        .hover(|s| {
-            s.bg(Palette::row_hover())
-                .border_color(Palette::border_hover())
+        .hover(|s| s.bg(Palette::row_hover()))
+        .when(!is_last_row, |d| {
+            d.border_b_1().border_color(Palette::border())
         })
         .flex();
 

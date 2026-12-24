@@ -27,7 +27,7 @@ use gpui_kit::{
         scroll::Scrollbar,
         spinner::Spinner,
     },
-    div, ease_in_out, ease_out_quint, img, linear_color_stop, linear_gradient, point,
+    div, ease_in_out, ease_out_quint, img, point,
     prelude::FluentBuilder,
     px, relative,
 };
@@ -167,7 +167,10 @@ impl SetUpperApp {
     fn step_metrics(&self, step_index: usize) -> StepMetrics {
         let step = &self.catalog.steps[step_index];
         let visible = Catalog::visible_items(step, self.gpu);
-        let installable_items: Vec<_> = visible.iter().filter(|it| it.is_installable()).collect();
+        let installable_items: Vec<_> = visible
+            .iter()
+            .filter(|it| it.is_installable() && it.matches_gpu(self.gpu))
+            .collect();
         let installable = installable_items.len();
         let is_download_only = installable == 0;
         let installed = installable_items
@@ -536,7 +539,7 @@ impl SetUpperApp {
                             .child(
                                 div()
                                     .p_3()
-                                    .rounded_lg()
+                                    .rounded(px(2.0))
                                     .bg(Palette::warning_soft())
                                     .border_1()
                                     .border_color(Palette::warning())
@@ -617,6 +620,7 @@ impl SetUpperApp {
             .into_iter()
             .filter(|it| {
                 let eligible = it.is_installable()
+                    && it.matches_gpu(self.gpu)
                     && !matches!(
                         self.statuses.get(&it.id),
                         Some(
@@ -658,6 +662,7 @@ impl SetUpperApp {
             .flat_map(|step| Catalog::visible_items(step, self.gpu))
             .filter(|it| {
                 let eligible = it.is_installable()
+                    && it.matches_gpu(self.gpu)
                     && !matches!(
                         self.statuses.get(&it.id),
                         Some(
@@ -904,7 +909,9 @@ impl Render for SetUpperApp {
                                 div()
                                     .px_1p5()
                                     .py_0p5()
-                                    .rounded_sm()
+                                    .rounded(px(2.0))
+                                    .border_1()
+                                    .border_color(Palette::border())
                                     .bg(Palette::chip_bg())
                                     .text_xs()
                                     .text_color(Palette::text_subtle())
@@ -1034,12 +1041,7 @@ impl Render for SetUpperApp {
                         div()
                             .h_full()
                             .w(relative(p.clamp(0.0, 1.0)))
-                            .rounded_full()
-                            .bg(linear_gradient(
-                                90.0,
-                                linear_color_stop(Palette::accent(), 0.0),
-                                linear_color_stop(Palette::accent_purple(), 1.0),
-                            ))
+                            .bg(Palette::accent())
                             .into_any_element()
                     } else {
                         div()
@@ -1052,12 +1054,7 @@ impl Render for SetUpperApp {
                                     .top_0()
                                     .h_full()
                                     .w(relative(0.36))
-                                    .rounded_full()
-                                    .bg(linear_gradient(
-                                        90.0,
-                                        linear_color_stop(Palette::accent(), 0.0),
-                                        linear_color_stop(Palette::accent_purple(), 1.0),
-                                    ))
+                                    .bg(Palette::accent())
                                     .with_animation(
                                         "status-indeterminate",
                                         Animation::new(Duration::from_millis(1100))
@@ -1103,9 +1100,11 @@ impl Render for SetUpperApp {
                                     d.child(
                                         div()
                                             .w(px(140.0))
-                                            .h(px(4.0))
-                                            .rounded_full()
+                                            .h(px(5.0))
+                                            .rounded_none()
                                             .bg(Palette::chip_bg())
+                                            .border_1()
+                                            .border_color(Palette::border())
                                             .overflow_hidden()
                                             .child(bar_inner),
                                     )
@@ -1230,7 +1229,7 @@ impl Render for SetUpperApp {
                                             .mb_5()
                                             .px_3p5()
                                             .py_2p5()
-                                            .rounded_lg()
+                                            .rounded(px(2.0))
                                             .bg(Palette::warning_soft())
                                             .border_1()
                                             .border_color(Palette::warning())

@@ -2,24 +2,21 @@ use super::theme::Palette;
 use gpui_kit::{
     Animation, AnimationExt, AnyElement, FontWeight, Image, IntoElement, ParentElement, Styled,
     component::spinner::Spinner,
-    div, ease_in_out, ease_out_quint, img, linear_color_stop, linear_gradient, px, relative,
+    div, ease_in_out, ease_out_quint, img, px, relative,
 };
 use std::sync::Arc;
 use std::time::Duration;
 
 /// Pantalla animada de apertura que se muestra mientras SetUpper analiza el sistema.
 pub fn render_splash(logo: Arc<Image>) -> AnyElement {
-    let halo = div()
+    let frame = div()
         .absolute()
-        .size(px(136.0))
-        .rounded_full()
-        .bg(linear_gradient(
-            135.0,
-            linear_color_stop(Palette::accent(), 0.0),
-            linear_color_stop(Palette::accent_purple(), 1.0),
-        ))
+        .size(px(114.0))
+        .rounded(px(3.0))
+        .border_1()
+        .border_color(Palette::border_hover())
         .with_animation(
-            "splash-halo",
+            "splash-frame",
             Animation::new(Duration::from_millis(1800))
                 .repeat()
                 .with_easing(ease_in_out),
@@ -29,21 +26,28 @@ pub fn render_splash(logo: Arc<Image>) -> AnyElement {
                 } else {
                     (1.0 - delta) * 2.0
                 };
-                el.opacity(0.10 + wave * 0.16)
+                el.opacity(0.18 + wave * 0.37)
             },
         );
 
     let logo_block = div()
         .relative()
-        .size(px(140.0))
+        .size(px(124.0))
         .flex()
         .items_center()
         .justify_center()
-        .child(halo)
+        .child(frame)
         .child(
-            img(logo)
-                .size(px(76.0))
-                .rounded_2xl(),
+            div()
+                .size(px(96.0))
+                .rounded(px(3.0))
+                .bg(Palette::surface())
+                .border_1()
+                .border_color(Palette::border_strong())
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(img(logo).size(px(64.0)).rounded(px(3.0))),
         )
         .with_animation(
             "splash-logo-in",
@@ -53,9 +57,11 @@ pub fn render_splash(logo: Arc<Image>) -> AnyElement {
 
     let bar = div()
         .w(px(260.0))
-        .h(px(4.0))
-        .rounded_full()
+        .h(px(5.0))
+        .rounded_none()
         .bg(Palette::chip_bg())
+        .border_1()
+        .border_color(Palette::border())
         .overflow_hidden()
         .relative()
         .child(
@@ -64,12 +70,7 @@ pub fn render_splash(logo: Arc<Image>) -> AnyElement {
                 .top_0()
                 .h_full()
                 .w(relative(0.36))
-                .rounded_full()
-                .bg(linear_gradient(
-                    90.0,
-                    linear_color_stop(Palette::accent(), 0.0),
-                    linear_color_stop(Palette::accent_purple(), 1.0),
-                ))
+                .bg(Palette::accent())
                 .with_animation(
                     "splash-bar",
                     Animation::new(Duration::from_millis(1150))

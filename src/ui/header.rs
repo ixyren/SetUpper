@@ -9,7 +9,7 @@ use gpui_kit::{
         button::{Button, ButtonVariants},
         spinner::Spinner,
     },
-    div, ease_in_out, ease_out_quint, img, linear_color_stop, linear_gradient,
+    div, ease_in_out, ease_out_quint, img,
     prelude::FluentBuilder,
     px, relative,
 };
@@ -54,12 +54,7 @@ pub fn render_header<V: 'static>(
                     .top_0()
                     .h_full()
                     .w(relative(0.32))
-                    .rounded_full()
-                    .bg(linear_gradient(
-                        90.0,
-                        linear_color_stop(Palette::accent(), 0.0),
-                        linear_color_stop(Palette::accent_purple(), 1.0),
-                    ))
+                    .bg(Palette::accent())
                     .with_animation(
                         "scan-indeterminate",
                         Animation::new(Duration::from_millis(1200))
@@ -76,12 +71,7 @@ pub fn render_header<V: 'static>(
     } else {
         div()
             .h_full()
-            .rounded_full()
-            .bg(linear_gradient(
-                90.0,
-                linear_color_stop(Palette::accent(), 0.0),
-                linear_color_stop(Palette::accent_purple(), 1.0),
-            ))
+            .bg(Palette::accent())
             .with_animation(
                 anim_id,
                 Animation::new(Duration::from_millis(450)).with_easing(ease_out_quint()),
@@ -143,7 +133,7 @@ pub fn render_header<V: 'static>(
                                     img(props.logo)
                                         .size(px(40.0))
                                         .flex_shrink_0()
-                                        .rounded_lg(),
+                                        .rounded(px(3.0)),
                                 )
                                 .child(
                                     div()
@@ -232,9 +222,11 @@ pub fn render_header<V: 'static>(
                                         .gap_2()
                                         .px_2()
                                         .py_0p5()
-                                        .rounded_full()
-                                        .bg(Palette::accent_soft())
-                                        .text_color(Palette::accent())
+                                        .rounded(px(2.0))
+                                        .border_1()
+                                        .border_color(Palette::border_strong())
+                                        .bg(Palette::chip_bg())
+                                        .text_color(Palette::text_muted())
                                         .child(Spinner::new().color(Palette::accent()))
                                         .child(if props.compact {
                                             "Analizando sistema..."
@@ -264,9 +256,11 @@ pub fn render_header<V: 'static>(
                         .child(
                             div()
                                 .w_full()
-                                .h(px(4.0))
-                                .rounded_full()
+                                .h(px(5.0))
+                                .rounded_none()
                                 .bg(Palette::chip_bg())
+                                .border_1()
+                                .border_color(Palette::border())
                                 .overflow_hidden()
                                 .child(progress_bar_inner),
                         ),

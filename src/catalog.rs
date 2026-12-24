@@ -119,10 +119,26 @@ impl Catalog {
             .expect("assets/catalog.default.json debe ser JSON válido v2")
     }
 
-    /// Devuelve los items visibles de un paso filtrando por fabricante de GPU.
-    /// Si la GPU es `Unknown` o `Intel`, muestra todos los items.
+    /// Devuelve los items visibles de un paso sin ocultar fabricantes de GPU.
+    /// Si se detectó NVIDIA o AMD, ordena primero el driver correspondiente
+    /// manteniendo en su sitio el resto de los programas.
     pub fn visible_items(step: &Step, gpu: GpuVendor) -> Vec<&Item> {
-        step.items.iter().filter(|it| it.matches_gpu(gpu)).collect()
+        let mut items: Vec<&Item> = step.items.iter().collect();
+        if matches!(gpu, GpuVendor::Nvidia | GpuVendor::Amd) {
+            let gpu_positions: Vec<usize> = items
+                .iter()
+                .enumerate()
+                .filter_map(|(idx, it)| it.gpu_vendor.is_some().then_some(idx))
+                .collect();
+            if gpu_positions.len() > 1 {
+                let mut gpu_items: Vec<&Item> = gpu_positions.iter().map(|&i| items[i]).collect();
+                gpu_items.sort_by_key(|it| !it.is_detected_gpu(gpu));
+                for (pos, item) in gpu_positions.into_iter().zip(gpu_items) {
+                    items[pos] = item;
+                }
+            }
+        }
+        items
     }
 
     pub fn find_item(&self, id: &str) -> Option<&Item> {
@@ -370,12 +386,18 @@ mod tests {
         let gpu_step = cat.steps.iter().find(|s| s.id == "drivers").unwrap();
 
         let nvidia = Catalog::visible_items(gpu_step, GpuVendor::Nvidia);
-        assert!(nvidia.iter().any(|i| i.id == "nvidia-app"));
-        assert!(!nvidia.iter().any(|i| i.id == "amd-adrenalin"));
+        let nv_idx = nvidia.iter().position(|i| i.id == "nvidia-app").unwrap();
+        let amd_idx = nvidia.iter().position(|i| i.id == "amd-adrenalin").unwrap();
+        assert!(nv_idx < amd_idx);
+        assert!(nvidia[nv_idx].is_detected_gpu(GpuVendor::Nvidia));
+        assert!(!nvidia[amd_idx].is_detected_gpu(GpuVendor::Nvidia));
+        assert!(nvidia[nv_idx].matches_gpu(GpuVendor::Nvidia));
+        assert!(!nvidia[amd_idx].matches_gpu(GpuVendor::Nvidia));
 
         let amd = Catalog::visible_items(gpu_step, GpuVendor::Amd);
-        assert!(amd.iter().any(|i| i.id == "amd-adrenalin"));
-        assert!(!amd.iter().any(|i| i.id == "nvidia-app"));
+        let amd_pos = amd.iter().position(|i| i.id == "amd-adrenalin").unwrap();
+        let nv_pos = amd.iter().position(|i| i.id == "nvidia-app").unwrap();
+        assert!(amd_pos < nv_pos);
 
         let unknown = Catalog::visible_items(gpu_step, GpuVendor::Unknown);
         assert!(unknown.iter().any(|i| i.id == "nvidia-app"));

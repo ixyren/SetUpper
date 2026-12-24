@@ -2,16 +2,17 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.5.0)
+## Características (v0.6.0)
 
+- **Interfaz sobria y cuadriculada** en tonos grafito/acero con esquinas rectas, filas separadas por líneas de 1 px, etiquetas con borde e indicador lateral minimalista (circulito gris pendiente / check verde completado).
 - **Barra de estado en vivo** con fase (*Preparando*, *Descargando*, *Extrayendo*, *Instalando*), progreso, bytes y **velocidad real de descarga** (`MB/s`).
-- **Iconos reales de cada aplicación con sombra** (embebidos con `rust-embed`), manteniendo iconos Lucide en las categorías.
+- **Iconos reales de cada aplicación con sombra** (embebidos con `rust-embed`), manteniendo iconos Lucide monocromáticos en las categorías.
 - **Scroll suave a VSync nativo** (`window.on_next_frame`, 60/120/144+ Hz) y scrollbar vertical sin recortes.
 - **Fuente Google Sans** incrustada, **barra de título personalizada** en Rust, **pantalla animada de apertura (splash)** mientras analiza el sistema y **efectos de sonido sutiles** (*pop* al instalar y campanita al finalizar la cola).
 
-- **Flujo guiado paso a paso (timeline)** sin barra lateral ni distracciones: cada paso muestra su descripción, progreso y botones de instalación directa.
+- **Flujo guiado paso a paso** sin barra lateral ni distracciones: cada categoría muestra su descripción, progreso y botones de instalación directa.
 - **Logo e icono propio** incrustado en la interfaz, el ejecutable y el instalador de Velopack.
-- **Detección automática de GPU** con DXGI (`windows-rs`): muestra el driver oficial correspondiente a tu tarjeta (NVIDIA o AMD; ambos si no se detecta).
+- **Detección automática de GPU** con DXGI (`windows-rs`): muestra siempre los drivers oficiales de **NVIDIA** y **AMD**, colocando primero la tarjeta detectada con la insignia *Detectada en tu PC*.
 - **Detección de programas ya instalados** mediante `winget export`, rutas locales (`detect_paths`) y registro `Uninstall` de Windows (`detect_display_name`), con **barra de carga e indicador animado** mientras se analiza el sistema.
 - **Suite ArtCraft separada por programas**: instala únicamente las aplicaciones que necesites (`PhotoCraft`, `VectorCraft`, `DesignCraft`, `FigCraft`, `FilmCraft`, etc.).
 - **Instalación silenciosa con `winget`**: individual, por paso (*Instalar paso*) o completa (*Instalar todo*) en cola secuencial sin consolas.
@@ -61,7 +62,7 @@ Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\Set
 - `installer`: instalador directo opcional cuando no hay paquete en `winget`. Soporta dos modos:
   - `{ "kind": "nvidia_app", "page_url": "...", "fallback_url": "...", "silent_args": ["/s"] }` (elevado con UAC).
   - `{ "kind": "github_release", "repo": "owner/repo", "asset_suffix": "win-Setup.exe", "exclude_substrings": ["arm64"], "silent_args": ["--silent"], "elevate": false, "include_prereleases": false }`.
-- `gpu_vendor`: opcional (`"nvidia"` o `"amd"`); oculta el item si tu GPU es del otro fabricante.
+- `gpu_vendor`: opcional (`"nvidia"` o `"amd"`); ordena primero el driver correspondiente a la GPU detectada, muestra la insignia *Detectada en tu PC* y limita las instalaciones por lote a ese fabricante (ambos drivers siguen visibles para descarga manual).
 - `confirm_message`: texto opcional que muestra un diálogo de advertencia (**Cancelar** / **Continuar e instalar**) antes de iniciar la instalación y excluye ese item de *Instalar paso* / *Instalar todo*.
 - `open_source`: muestra el badge *Open source* cuando es `true`.
 
