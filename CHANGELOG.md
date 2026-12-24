@@ -3,6 +3,23 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-24
+
+### Añadido
+- **Barra de búsqueda en tiempo real y filtro por categorías** en la cabecera: filtra al instante mientras escribes programas, descripciones, `winget_id`, categorías y opciones de *Tweaks*, desplegando automáticamente las coincidencias e incluyendo un botón popover para seleccionar o limpiar la categoría.
+- **Apartado «Tweaks y optimización de Windows»** con estética cuadriculada:
+  - Plan de energía **Alto rendimiento** (con botón para volver a *Equilibrado*).
+  - **Hibernación** (`powercfg /h off` / `on` con UAC).
+  - **Suspensión y apagado de pantalla (CA)** con selectores rápidos (`Nunca`, `10`, `15`, `30`, `60`, `120 min`).
+  - **Aceleración del ratón** con aplicación inmediata vía `SystemParametersInfoW`.
+  - **Telemetría básica** (`AllowTelemetry`, `DisabledByGroupPolicy`, `DiagTrack` y `dmwappushservice` con UAC).
+  - **Desinstalador selectivo de apps bloatware** con lista de 20 paquetes Appx preinstalados, detección de estado (*Instalada* / *Eliminada*), casillas individuales y confirmación antes de desinstalar.
+- **Nuevos programas en catálogo v8**: **Microsoft Edge WebView2 Runtime**, **7-Zip**, **Intel Wireless Wi-Fi Drivers**, **Intel Wireless Bluetooth Drivers** y **DaVinci Resolve Studio**, con sus respectivos iconos PNG embebidos.
+
+### Corregido
+- **Scroll smooth real a VSync nativo:** movido el listener `on_scroll` al hijo directo a pantalla completa dentro de `main-scroll` para interceptar el evento `Bubble` *antes* del listener interno de GPUI que causaba saltos por bloques.
+- **Categorías contraídas al abrir:** todas las secciones (incluida *Tweaks*) inician cerradas hasta que el usuario las despliega, busca o filtra por categoría.
+
 ## [0.6.0] - 2026-12-24
 
 ### Cambiado

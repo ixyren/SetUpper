@@ -7,6 +7,7 @@ mod icons;
 mod installed;
 mod installer;
 mod sound;
+mod tweaks;
 mod ui;
 mod updater;
 mod watcher;

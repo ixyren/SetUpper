@@ -2,12 +2,15 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.6.0)
+## Características (v0.7.0)
 
+- **Búsqueda en tiempo real y filtro por categorías** en la cabecera, con despliegue automático de coincidencias y popover para filtrar cualquier categoría o *Tweaks*.
+- **Tweaks y optimización de Windows**: plan de energía *Alto rendimiento*, hibernación, tiempos de suspensión y apagado de pantalla (CA), aceleración del ratón, telemetría básica y desinstalación selectiva de 20 apps bloatware.
+- **Todas las categorías contraídas al iniciar** para una vista limpia desde el primer segundo.
 - **Interfaz sobria y cuadriculada** en tonos grafito/acero con esquinas rectas, filas separadas por líneas de 1 px, etiquetas con borde e indicador lateral minimalista (circulito gris pendiente / check verde completado).
 - **Barra de estado en vivo** con fase (*Preparando*, *Descargando*, *Extrayendo*, *Instalando*), progreso, bytes y **velocidad real de descarga** (`MB/s`).
 - **Iconos reales de cada aplicación con sombra** (embebidos con `rust-embed`), manteniendo iconos Lucide monocromáticos en las categorías.
-- **Scroll suave a VSync nativo** (`window.on_next_frame`, 60/120/144+ Hz) y scrollbar vertical sin recortes.
+- **Scroll smooth real a VSync nativo** (`window.on_next_frame`, 60/120/144+ Hz) sin saltos por bloques y scrollbar vertical sin recortes.
 - **Fuente Google Sans** incrustada, **barra de título personalizada** en Rust, **pantalla animada de apertura (splash)** mientras analiza el sistema y **efectos de sonido sutiles** (*pop* al instalar y campanita al finalizar la cola).
 
 - **Flujo guiado paso a paso** sin barra lateral ni distracciones: cada categoría muestra su descripción, progreso y botones de instalación directa.
@@ -22,13 +25,13 @@ Asistente de escritorio en **Rust** para Windows que organiza paso a paso los dr
 - **Catálogo editable con migración automática** en `%APPDATA%\SetUpper\catalog.json` y recarga en caliente con `notify`.
 - **Actualizaciones automáticas** mediante **Velopack** desde GitHub Releases.
 
-## Formato del catálogo (`catalog.json` v7)
+## Formato del catálogo (`catalog.json` v8)
 
-Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo anterior (v1–v6), SetUpper lo respalda automáticamente en `catalog.v<N>.bak.json` y actualiza al formato v7.
+Abre el archivo pulsando el icono de carpeta en la cabecera (o en `%APPDATA%\SetUpper\catalog.json`). Si aún tienes un catálogo anterior (v1–v7), SetUpper lo respalda automáticamente en `catalog.v<N>.bak.json` y actualiza al formato v8.
 
 ```json
 {
-  "version": 7,
+  "version": 8,
   "steps": [
     {
       "id": "mi-paso",

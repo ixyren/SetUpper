@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "steps": [
     {
       "id": "runtimes",
@@ -195,6 +195,17 @@
           "icon": "globe",
           "accent_color": "#A855F7",
           "open_source": true
+        },
+        {
+          "id": "webview2",
+          "name": "Microsoft Edge WebView2 Runtime",
+          "description": "Motor web integrado de Microsoft requerido por aplicaciones de escritorio modernas basadas en WebView2 (como apps Tauri y utilidades de Windows).",
+          "homepage": "https://developer.microsoft.com/microsoft-edge/webview2/",
+          "winget_id": "Microsoft.EdgeWebView2Runtime",
+          "detect_display_name": "Microsoft Edge WebView2 Runtime",
+          "icon": "globe",
+          "accent_color": "#0078D4",
+          "open_source": false
         }
       ]
     },
@@ -254,6 +265,28 @@
           "detect_display_name": "ATK HUB",
           "icon": "mouse",
           "accent_color": "#F43F5E",
+          "open_source": false
+        },
+        {
+          "id": "intel-wifi",
+          "name": "Intel Wireless Wi-Fi Drivers",
+          "description": "Controladores oficiales más recientes para tarjetas de red inalámbrica Intel Wi-Fi (Wi-Fi 7 / 6E / 6 / AC).",
+          "homepage": "https://www.intel.com/content/www/us/en/download/19351/intel-wireless-wi-fi-drivers-for-windows-10-and-windows-11.html",
+          "download_url": "https://www.intel.com/content/www/us/en/download/19351/intel-wireless-wi-fi-drivers-for-windows-10-and-windows-11.html",
+          "detect_display_name": "Intel(R) Wireless",
+          "icon": "cpu",
+          "accent_color": "#0071C5",
+          "open_source": false
+        },
+        {
+          "id": "intel-bluetooth",
+          "name": "Intel Wireless Bluetooth Drivers",
+          "description": "Controladores oficiales más recientes para adaptadores Bluetooth integrados de Intel en Windows 10 y 11.",
+          "homepage": "https://www.intel.com/content/www/us/en/download/18642/intel-wireless-bluetooth-drivers-for-windows-10-and-windows-11.html",
+          "download_url": "https://www.intel.com/content/www/us/en/download/18642/intel-wireless-bluetooth-drivers-for-windows-10-and-windows-11.html",
+          "detect_display_name": "Intel(R) Wireless Bluetooth",
+          "icon": "cpu",
+          "accent_color": "#0071C5",
           "open_source": false
         }
       ]
@@ -420,6 +453,20 @@
           "winget_id": "Notepad++.Notepad++",
           "icon": "file-text",
           "accent_color": "#84CC16",
+          "open_source": true
+        },
+        {
+          "id": "7zip",
+          "name": "7-Zip",
+          "description": "Compresor y descompresor de archivos ligero de código abierto con alto ratio de compresión (7z, ZIP, RAR, TAR).",
+          "homepage": "https://www.7-zip.org/",
+          "winget_id": "7zip.7zip",
+          "detect_paths": [
+            "%PROGRAMFILES%\\7-Zip\\7zFM.exe"
+          ],
+          "detect_display_name": "7-Zip",
+          "icon": "box",
+          "accent_color": "#2563EB",
           "open_source": true
         }
       ]
@@ -774,6 +821,20 @@
           "icon": "video",
           "accent_color": "#94A3B8",
           "open_source": true
+        },
+        {
+          "id": "davinci-resolve-studio",
+          "name": "DaVinci Resolve Studio",
+          "description": "Suite profesional de edición, corrección de color, VFX y audio en su última versión oficial desde Blackmagic Design.",
+          "homepage": "https://www.blackmagicdesign.com/products/davinciresolve",
+          "download_url": "https://www.blackmagicdesign.com/support/family/davinci-resolve-and-fusion",
+          "detect_paths": [
+            "%PROGRAMFILES%\\Blackmagic Design\\DaVinci Resolve\\Resolve.exe"
+          ],
+          "detect_display_name": "DaVinci Resolve",
+          "icon": "film",
+          "accent_color": "#38BDF8",
+          "open_source": false
         }
       ]
     },

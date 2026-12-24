@@ -1,12 +1,14 @@
 use super::theme::Palette;
 use crate::updater::AvailableUpdate;
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, Context, FontWeight, Image, IntoElement, ParentElement,
-    SharedString, Styled,
+    Animation, AnimationExt, AnyElement, Context, Entity, FontWeight, Image, InteractiveElement,
+    IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
     assets::IconName,
     component::{
-        Disableable,
+        Disableable, Icon,
         button::{Button, ButtonVariants},
+        input::{Input, InputState},
+        popover::Popover,
         spinner::Spinner,
     },
     div, ease_in_out, ease_out_quint, img,
@@ -28,8 +30,13 @@ pub struct HeaderProps<'a> {
     pub pending_installs: usize,
     pub update: Option<&'a AvailableUpdate>,
     pub updating: bool,
+    pub search_input: &'a Entity<InputState>,
+    pub category_options: &'a [(String, String)],
+    pub active_category: Option<&'a str>,
+    pub filter_menu_open: bool,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn render_header<V: 'static>(
     props: HeaderProps<'_>,
     cx: &mut Context<V>,
@@ -37,6 +44,8 @@ pub fn render_header<V: 'static>(
     on_reload_catalog: impl Fn(&mut V, &mut Context<V>) + 'static,
     on_install_all: impl Fn(&mut V, &mut Context<V>) + 'static,
     on_apply_update: impl Fn(&mut V, &mut Context<V>) + 'static,
+    on_set_filter_open: impl Fn(&mut V, bool, &mut Context<V>) + 'static,
+    on_select_category: impl Fn(&mut V, Option<String>, &mut Context<V>) + Copy + 'static,
 ) -> AnyElement {
     let pad_x = if props.compact { px(14.0) } else { px(28.0) };
     let from = props.progress_from.clamp(0.0, 1.0);
@@ -97,6 +106,161 @@ pub fn render_header<V: 'static>(
             .on_click(cx.listener(move |this, _, _, cx| on_apply_update(this, cx)))
     });
 
+    let active_filter_label = props
+        .active_category
+        .and_then(|id| {
+            props
+                .category_options
+                .iter()
+                .find(|(opt_id, _)| opt_id == id)
+                .map(|(_, label)| label.clone())
+        })
+        .unwrap_or_else(|| {
+            if props.compact {
+                "Categorías".to_string()
+            } else {
+                "Todas las categorías".to_string()
+            }
+        });
+
+    let active_cat_owned = props.active_category.map(str::to_string);
+    let options_owned: Vec<(String, String)> = props.category_options.to_vec();
+    let entity = cx.entity().clone();
+    let entity_for_all = entity.clone();
+
+    let filter_popover = Popover::new("category-filter-popover")
+        .open(props.filter_menu_open)
+        .on_open_change(move |open, _, cx| {
+            let open = *open;
+            entity.update(cx, |app, cx| on_set_filter_open(app, open, cx));
+        })
+        .trigger(
+            Button::new("btn-category-filter")
+                .outline()
+                .icon(IconName::SlidersHorizontal)
+                .label(active_filter_label),
+        )
+        .content(move |_, _, _| {
+            let is_all = active_cat_owned.is_none();
+            let ent_all = entity_for_all.clone();
+            let mut menu_items: Vec<AnyElement> = Vec::with_capacity(options_owned.len() + 1);
+            menu_items.push(
+                div()
+                    .id("filter-opt-all")
+                    .px_2p5()
+                    .py_1p5()
+                    .rounded(px(2.0))
+                    .cursor_pointer()
+                    .bg(if is_all {
+                        Palette::surface_current()
+                    } else {
+                        Palette::surface()
+                    })
+                    .hover(|s| s.bg(Palette::surface_hover()))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_3()
+                    .text_xs()
+                    .text_color(if is_all {
+                        Palette::text()
+                    } else {
+                        Palette::text_muted()
+                    })
+                    .child("Todas las categorías")
+                    .when(is_all, |d| {
+                        d.child(Icon::new(IconName::Check).text_color(Palette::accent()))
+                    })
+                    .on_click(move |_, _, cx| {
+                        ent_all.update(cx, |app, cx| on_select_category(app, None, cx));
+                    })
+                    .into_any_element(),
+            );
+            for (opt_id, opt_label) in &options_owned {
+                let selected = active_cat_owned.as_deref() == Some(opt_id.as_str());
+                let id_for_cb = opt_id.clone();
+                let ent_item = entity_for_all.clone();
+                menu_items.push(
+                    div()
+                        .id(SharedString::from(format!("filter-opt-{opt_id}")))
+                        .px_2p5()
+                        .py_1p5()
+                        .rounded(px(2.0))
+                        .cursor_pointer()
+                        .bg(if selected {
+                            Palette::surface_current()
+                        } else {
+                            Palette::surface()
+                        })
+                        .hover(|s| s.bg(Palette::surface_hover()))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_3()
+                        .text_xs()
+                        .text_color(if selected {
+                            Palette::text()
+                        } else {
+                            Palette::text_muted()
+                        })
+                        .child(opt_label.clone())
+                        .when(selected, |d| {
+                            d.child(Icon::new(IconName::Check).text_color(Palette::accent()))
+                        })
+                        .on_click(move |_, _, cx| {
+                            ent_item.update(cx, |app, cx| {
+                                on_select_category(app, Some(id_for_cb.clone()), cx);
+                            });
+                        })
+                        .into_any_element(),
+                );
+            }
+            div()
+                .w(px(280.0))
+                .p_1p5()
+                .bg(Palette::surface())
+                .border_1()
+                .border_color(Palette::border_strong())
+                .rounded(px(2.0))
+                .flex()
+                .flex_col()
+                .gap_0p5()
+                .children(menu_items)
+        });
+
+    let search_row = div()
+        .w_full()
+        .flex()
+        .items_center()
+        .gap_2()
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .rounded(px(2.0))
+                .bg(Palette::row_bg())
+                .border_1()
+                .border_color(Palette::border_strong())
+                .child(
+                    Input::new(props.search_input)
+                        .appearance(false)
+                        .cleanable(true)
+                        .prefix(Icon::new(IconName::Search).text_color(Palette::text_subtle())),
+                ),
+        )
+        .child(filter_popover)
+        .when(props.active_category.is_some(), |this| {
+            this.child(
+                Button::new("btn-clear-cat-filter")
+                    .ghost()
+                    .icon(IconName::X)
+                    .tooltip("Quitar filtro de categoría")
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        on_select_category(this, None, cx);
+                    })),
+            )
+        });
+
     div()
         .w_full()
         .flex_shrink_0()
@@ -115,7 +279,7 @@ pub fn render_header<V: 'static>(
                 .pb_3p5()
                 .flex()
                 .flex_col()
-                .gap_3p5()
+                .gap_3()
                 // Fila superior: logo + título + acciones
                 .child(
                     div()
@@ -202,6 +366,8 @@ pub fn render_header<V: 'static>(
                                 ),
                         ),
                 )
+                // Barra de búsqueda en tiempo real y filtro de categorías
+                .child(search_row)
                 // Fila de progreso / análisis del sistema
                 .child(
                     div()

@@ -3,6 +3,7 @@ use super::{
     splash::render_splash,
     step::{StepViewProps, render_step},
     theme::Palette,
+    tweaks::{TweaksCallbacks, TweaksViewProps, render_tweaks_section, tweaks_matches_search},
 };
 use crate::catalog::{self, Catalog};
 use crate::gpu::{self, GpuVendor};
@@ -11,18 +12,20 @@ use crate::installer::{
     self, ActivityPhase, ActivitySlot, ActivityUpdate, InstallOutcome, InstallStatus,
 };
 use crate::sound;
+use crate::tweaks::{self, BLOATWARE_APPS, TweakSnapshot};
 use crate::updater::{self, AvailableUpdate};
 use crate::watcher::CatalogWatcher;
 use crate::winshell;
 use gpui_kit::{
-    Animation, AnimationExt, Context, FontWeight, Image, ImageFormat, InteractiveElement,
-    IntoElement, ParentElement, Render, ScrollEvent, ScrollHandle, StatefulInteractiveElement,
-    Styled, Window,
+    Animation, AnimationExt, AppContext, Context, Entity, FontWeight, Image, ImageFormat,
+    InteractiveElement, IntoElement, ParentElement, Render, ScrollEvent, ScrollHandle,
+    StatefulInteractiveElement, Styled, Subscription, Window,
     assets::IconName,
     component::{
         Icon, TitleBar, WindowExt,
         button::{Button, ButtonVariants},
         dialog::{DialogAction, DialogClose, DialogFooter},
+        input::{InputEvent, InputState},
         notification::Notification,
         scroll::Scrollbar,
         spinner::Spinner,
@@ -67,6 +70,17 @@ pub struct SetUpperApp {
     smooth_scroll_last: Option<Instant>,
     activity_slot: ActivitySlot,
     current_activity: Option<ActivityUpdate>,
+    search_input: Entity<InputState>,
+    search_query: String,
+    category_filter: Option<String>,
+    filter_menu_open: bool,
+    _search_subscription: Subscription,
+    tweaks: TweakSnapshot,
+    tweaks_expanded: bool,
+    tweaks_expand_epoch: u64,
+    tweaks_busy: bool,
+    tweaks_busy_label: Option<String>,
+    selected_bloatware: HashSet<String>,
     pending_toasts: Vec<(bool, String, String)>,
     _watcher: Option<CatalogWatcher>,
 }
@@ -80,9 +94,23 @@ struct StepMetrics {
 }
 
 impl SetUpperApp {
-    pub fn new(_window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let logo = Arc::new(Image::from_bytes(ImageFormat::Svg, LOGO_SVG.to_vec()));
         let loaded = catalog::load_catalog();
+
+        let search_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("Buscar programa, driver o tweak..."));
+        let search_sub = cx.subscribe(&search_input, |this, input, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                let next = input.read(cx).value().to_string();
+                if next != this.search_query {
+                    this.search_query = next;
+                    this.scroll_handle.set_offset(point(px(0.0), px(0.0)));
+                    this.smooth_scroll_target = 0.0;
+                    cx.notify();
+                }
+            }
+        });
 
         let watcher = match CatalogWatcher::watch(&loaded.path) {
             Ok(w) => Some(w),
@@ -121,13 +149,20 @@ impl SetUpperApp {
             smooth_scroll_last: None,
             activity_slot: Arc::new(Mutex::new(None)),
             current_activity: None,
+            search_input,
+            search_query: String::new(),
+            category_filter: None,
+            filter_menu_open: false,
+            _search_subscription: search_sub,
+            tweaks: TweakSnapshot::default(),
+            tweaks_expanded: false,
+            tweaks_expand_epoch: 0,
+            tweaks_busy: false,
+            tweaks_busy_label: None,
+            selected_bloatware: HashSet::new(),
             pending_toasts: Vec::new(),
             _watcher: watcher,
         };
-
-        if let Some(first) = app.first_incomplete_step_id() {
-            app.expanded.insert(first);
-        }
 
         if let Some(warn) = app.catalog_warning.clone() {
             app.pending_toasts
@@ -253,7 +288,7 @@ impl SetUpperApp {
         let catalog_snapshot = self.catalog.clone();
         let need_gpu = self.gpu == GpuVendor::Unknown;
         cx.spawn(async move |this, cx| {
-            let (detected_gpu, found_winget, found_local) = cx
+            let (detected_gpu, found_winget, found_local, tweak_snap) = cx
                 .background_executor()
                 .spawn(async move {
                     let g = if need_gpu {
@@ -263,13 +298,17 @@ impl SetUpperApp {
                     };
                     let wg = installed::detect_installed_winget_ids();
                     let loc = installed::detect_local_installed_ids(&catalog_snapshot);
-                    (g, wg, loc)
+                    let tw = tweaks::scan_tweaks();
+                    (g, wg, loc, tw)
                 })
                 .await;
             let _ = this.update(cx, |app, cx| {
                 if let Some(g) = detected_gpu {
                     app.gpu = g;
                 }
+                app.tweaks = tweak_snap;
+                app.selected_bloatware
+                    .retain(|p| app.tweaks.installed_bloatware.contains(p));
                 let mut changed = false;
                 for step in &app.catalog.steps {
                     for item in &step.items {
@@ -296,16 +335,6 @@ impl SetUpperApp {
                 }
                 if changed {
                     app.update_progress_animation();
-                    if app.expanded.len() == 1
-                        && let Some(only) = app.expanded.iter().next().cloned()
-                        && let Some(idx) = app.catalog.steps.iter().position(|s| s.id == only)
-                        && app.step_metrics(idx).is_completed
-                    {
-                        app.expanded.remove(&only);
-                        if let Some(next) = app.first_incomplete_step_id() {
-                            app.expanded.insert(next);
-                        }
-                    }
                 }
                 app.scanning = false;
                 app.scan_done = true;
@@ -371,15 +400,213 @@ impl SetUpperApp {
 
         let valid_steps: HashSet<&str> = self.catalog.steps.iter().map(|s| s.id.as_str()).collect();
         self.expanded.retain(|id| valid_steps.contains(id.as_str()));
-        if self.expanded.is_empty()
-            && let Some(first) = self.first_incomplete_step_id()
+        if let Some(filter) = &self.category_filter
+            && filter != "tweaks"
+            && !valid_steps.contains(filter.as_str())
         {
-            self.expanded.insert(first);
+            self.category_filter = None;
         }
 
         self.update_progress_animation();
         self.spawn_installed_scan(cx);
         cx.notify();
+    }
+
+    fn set_filter_open(&mut self, open: bool, cx: &mut Context<Self>) {
+        self.filter_menu_open = open;
+        cx.notify();
+    }
+
+    fn select_category(&mut self, category: Option<String>, cx: &mut Context<Self>) {
+        self.category_filter = category;
+        self.filter_menu_open = false;
+        self.scroll_handle.set_offset(point(px(0.0), px(0.0)));
+        self.smooth_scroll_target = 0.0;
+        cx.notify();
+    }
+
+    fn clear_search_and_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.search_query.clear();
+        self.category_filter = None;
+        self.filter_menu_open = false;
+        self.search_input
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.scroll_handle.set_offset(point(px(0.0), px(0.0)));
+        self.smooth_scroll_target = 0.0;
+        cx.notify();
+    }
+
+    fn toggle_tweaks_expand(&mut self, cx: &mut Context<Self>) {
+        self.tweaks_expanded = !self.tweaks_expanded;
+        if self.tweaks_expanded {
+            self.tweaks_expand_epoch = self.tweaks_expand_epoch.wrapping_add(1);
+        }
+        cx.notify();
+    }
+
+    fn run_tweak_task(
+        &mut self,
+        label: &'static str,
+        cx: &mut Context<Self>,
+        job: impl FnOnce() -> anyhow::Result<String> + Send + 'static,
+    ) {
+        if self.tweaks_busy {
+            return;
+        }
+        sound::play_pop(self.sound_enabled);
+        self.tweaks_busy = true;
+        self.tweaks_busy_label = Some(label.to_string());
+        cx.notify();
+
+        cx.spawn(async move |this, cx| {
+            let (res, snap) = cx
+                .background_executor()
+                .spawn(async move {
+                    let r = job().map_err(|e| format!("{e:#}"));
+                    let s = tweaks::scan_tweaks();
+                    (r, s)
+                })
+                .await;
+            let _ = this.update(cx, |app, cx| {
+                app.tweaks_busy = false;
+                app.tweaks_busy_label = None;
+                app.tweaks = snap;
+                app.selected_bloatware
+                    .retain(|p| app.tweaks.installed_bloatware.contains(p));
+                match res {
+                    Ok(msg) => {
+                        sound::play_chime(app.sound_enabled);
+                        app.pending_toasts
+                            .push((false, "Tweak aplicado".to_string(), msg));
+                    }
+                    Err(err) => {
+                        log::warn!("Error aplicando tweak: {err}");
+                        app.pending_toasts
+                            .push((true, "Error en tweak".to_string(), err));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn set_power_plan(&mut self, high_perf: bool, cx: &mut Context<Self>) {
+        self.run_tweak_task("Cambiando plan...", cx, move || {
+            if high_perf {
+                tweaks::set_high_performance_plan()
+            } else {
+                tweaks::set_balanced_plan()
+            }
+        });
+    }
+
+    fn set_hibernation(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.run_tweak_task("Ajustando hibernación...", cx, move || {
+            tweaks::set_hibernation(enabled)
+        });
+    }
+
+    fn set_standby_timeout(&mut self, minutes: u32, cx: &mut Context<Self>) {
+        self.run_tweak_task("Ajustando suspensión...", cx, move || {
+            tweaks::set_standby_timeout_ac(minutes)
+        });
+    }
+
+    fn set_monitor_timeout(&mut self, minutes: u32, cx: &mut Context<Self>) {
+        self.run_tweak_task("Ajustando pantalla...", cx, move || {
+            tweaks::set_monitor_timeout_ac(minutes)
+        });
+    }
+
+    fn set_mouse_accel(&mut self, disable: bool, cx: &mut Context<Self>) {
+        self.run_tweak_task("Ajustando ratón...", cx, move || {
+            tweaks::set_mouse_acceleration(disable)
+        });
+    }
+
+    fn set_telemetry(&mut self, disable: bool, cx: &mut Context<Self>) {
+        self.run_tweak_task("Ajustando telemetría...", cx, move || {
+            tweaks::set_basic_telemetry(disable)
+        });
+    }
+
+    fn toggle_bloatware(&mut self, pkg: String, cx: &mut Context<Self>) {
+        if !self.selected_bloatware.remove(&pkg) {
+            self.selected_bloatware.insert(pkg);
+        }
+        cx.notify();
+    }
+
+    fn select_all_bloatware(&mut self, cx: &mut Context<Self>) {
+        for app in BLOATWARE_APPS {
+            if self.tweaks.installed_bloatware.contains(app.package_pattern) {
+                self.selected_bloatware
+                    .insert(app.package_pattern.to_string());
+            }
+        }
+        cx.notify();
+    }
+
+    fn clear_bloatware(&mut self, cx: &mut Context<Self>) {
+        self.selected_bloatware.clear();
+        cx.notify();
+    }
+
+    fn confirm_remove_bloatware(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let packages: Vec<String> = self.selected_bloatware.iter().cloned().collect();
+        if packages.is_empty() || self.tweaks_busy {
+            return;
+        }
+        let count = packages.len();
+        let weak = cx.entity().downgrade();
+        window.open_dialog(cx, move |dialog, _, _| {
+            let weak = weak.clone();
+            let pkgs = packages.clone();
+            dialog
+                .title(format!("Desinstalar {count} app(s) bloatware"))
+                .child(
+                    div()
+                        .p_3()
+                        .rounded(px(2.0))
+                        .bg(Palette::warning_soft())
+                        .border_1()
+                        .border_color(Palette::warning())
+                        .flex()
+                        .items_start()
+                        .gap_2p5()
+                        .child(Icon::new(IconName::TriangleAlert).text_color(Palette::warning()))
+                        .child(
+                            div()
+                                .flex_1()
+                                .text_sm()
+                                .text_color(Palette::text())
+                                .child(format!(
+                                    "Se desinstalarán {count} aplicación(es) preinstalada(s) del usuario actual. Podrás reinstalarlas después desde Microsoft Store si las necesitas."
+                                )),
+                        ),
+                )
+                .footer(
+                    DialogFooter::new()
+                        .child(DialogClose::new().trigger(|btn| btn.label("Cancelar")))
+                        .child(
+                            DialogAction::new().child(
+                                Button::new("confirm-remove-bloat-ok")
+                                    .primary()
+                                    .label("Desinstalar ahora"),
+                            ),
+                        ),
+                )
+                .on_ok(move |_, _, cx| {
+                    let pkgs_run = pkgs.clone();
+                    let _ = weak.update(cx, |app, cx| {
+                        app.run_tweak_task("Desinstalando apps...", cx, move || {
+                            tweaks::remove_bloatware_packages(&pkgs_run)
+                        });
+                    });
+                    true
+                })
+        });
     }
 
     fn toggle_expand(&mut self, step_id: String, cx: &mut Context<Self>) {
@@ -417,7 +644,7 @@ impl SetUpperApp {
         if !self.smooth_scroll_active {
             self.smooth_scroll_target = current_y.clamp(0.0, max_y);
         }
-        self.smooth_scroll_target = (self.smooth_scroll_target - delta_y * 1.15).clamp(0.0, max_y);
+        self.smooth_scroll_target = (self.smooth_scroll_target - delta_y * 1.35).clamp(0.0, max_y);
 
         if !self.smooth_scroll_active {
             self.smooth_scroll_active = true;
@@ -444,14 +671,14 @@ impl SetUpperApp {
                 let target = app.smooth_scroll_target.clamp(0.0, max_y);
                 let diff = target - cur;
 
-                if diff.abs() < 0.45 {
+                if diff.abs() < 0.35 {
                     app.scroll_handle.set_offset(point(px(0.0), -px(target)));
                     app.smooth_scroll_active = false;
                     app.smooth_scroll_last = None;
                     cx.notify();
                 } else {
                     // Amortiguación exponencial independiente de los Hz del monitor (60/120/144/240 Hz)
-                    let alpha = 1.0 - (-18.0 * dt).exp();
+                    let alpha = 1.0 - (-14.0 * dt).exp();
                     let next = cur + diff * alpha;
                     app.scroll_handle.set_offset(point(px(0.0), -px(next)));
                     keep_going = true;
@@ -951,6 +1178,17 @@ impl Render for SetUpperApp {
                 .map(|idx| self.step_metrics(idx).pending)
                 .sum();
 
+            let mut category_options: Vec<(String, String)> = self
+                .catalog
+                .steps
+                .iter()
+                .map(|s| (s.id.clone(), s.title.clone()))
+                .collect();
+            category_options.push((
+                "tweaks".to_string(),
+                "Tweaks y optimización de Windows".to_string(),
+            ));
+
             let header = render_header(
                 HeaderProps {
                     logo: self.logo.clone(),
@@ -964,22 +1202,70 @@ impl Render for SetUpperApp {
                     pending_installs,
                     update: self.available_update.as_ref(),
                     updating: self.updating,
+                    search_input: &self.search_input,
+                    category_options: &category_options,
+                    active_category: self.category_filter.as_deref(),
+                    filter_menu_open: self.filter_menu_open,
                 },
                 cx,
                 Self::open_catalog_file,
                 Self::reload_catalog_action,
                 Self::install_all,
                 Self::apply_update,
+                Self::set_filter_open,
+                Self::select_category,
             );
 
-            let steps_len = self.catalog.steps.len();
-            let mut step_elements = Vec::with_capacity(steps_len);
-            for idx in 0..steps_len {
+            let query_lower = self.search_query.trim().to_ascii_lowercase();
+            let has_query = !query_lower.is_empty();
+            let active_filter = self.category_filter.as_deref();
+
+            let show_tweaks = (active_filter.is_none() || active_filter == Some("tweaks"))
+                && tweaks_matches_search(&query_lower);
+
+            let mut filtered_steps: Vec<(usize, Vec<&crate::catalog::Item>)> = Vec::new();
+            for (idx, step) in self.catalog.steps.iter().enumerate() {
+                if let Some(f) = active_filter
+                    && f != step.id
+                {
+                    continue;
+                }
+                let visible = Catalog::visible_items(step, self.gpu);
+                if has_query {
+                    let step_title_match = step.title.to_ascii_lowercase().contains(&query_lower);
+                    let matching_items: Vec<_> = if step_title_match {
+                        visible
+                    } else {
+                        visible
+                            .into_iter()
+                            .filter(|it| {
+                                it.name.to_ascii_lowercase().contains(&query_lower)
+                                    || it.description.to_ascii_lowercase().contains(&query_lower)
+                                    || it
+                                        .winget_id
+                                        .as_deref()
+                                        .map(|w| w.to_ascii_lowercase().contains(&query_lower))
+                                        .unwrap_or(false)
+                            })
+                            .collect()
+                    };
+                    if !matching_items.is_empty() {
+                        filtered_steps.push((idx, matching_items));
+                    }
+                } else {
+                    filtered_steps.push((idx, visible));
+                }
+            }
+
+            let mut step_elements = Vec::with_capacity(filtered_steps.len() + 1);
+            let total_visible_cards = filtered_steps.len() + usize::from(show_tweaks);
+            let force_expand = has_query || active_filter.is_some();
+
+            for (render_pos, (idx, visible_items)) in filtered_steps.into_iter().enumerate() {
                 let m = self.step_metrics(idx);
                 let step = &self.catalog.steps[idx];
-                let visible_items = Catalog::visible_items(step, self.gpu);
                 let is_current = current_step_id.as_deref() == Some(step.id.as_str());
-                let is_expanded = self.expanded.contains(&step.id);
+                let is_expanded = force_expand || self.expanded.contains(&step.id);
                 let expand_epoch = self.expand_epochs.get(&step.id).copied().unwrap_or(0);
 
                 step_elements.push(render_step(
@@ -987,7 +1273,7 @@ impl Render for SetUpperApp {
                         step,
                         visible_items: &visible_items,
                         index: idx,
-                        is_last: idx + 1 == steps_len,
+                        is_last: render_pos + 1 == total_visible_cards,
                         is_current,
                         is_completed: m.is_completed,
                         is_download_only: m.is_download_only,
@@ -1007,6 +1293,69 @@ impl Render for SetUpperApp {
                     Self::request_install_item,
                     Self::open_url,
                 ));
+            }
+
+            if show_tweaks {
+                let tweaks_is_expanded = force_expand || self.tweaks_expanded;
+                step_elements.push(render_tweaks_section(
+                    TweaksViewProps {
+                        snapshot: &self.tweaks,
+                        selected_bloatware: &self.selected_bloatware,
+                        busy: self.tweaks_busy,
+                        busy_label: self.tweaks_busy_label.as_deref(),
+                        is_expanded: tweaks_is_expanded,
+                        is_last: true,
+                        compact,
+                        anim_epoch: self.anim_epoch,
+                        expand_epoch: self.tweaks_expand_epoch,
+                        search_query: &query_lower,
+                    },
+                    cx,
+                    TweaksCallbacks {
+                        on_toggle_expand: Self::toggle_tweaks_expand,
+                        on_set_power_plan: Self::set_power_plan,
+                        on_set_hibernation: Self::set_hibernation,
+                        on_set_standby_timeout: Self::set_standby_timeout,
+                        on_set_monitor_timeout: Self::set_monitor_timeout,
+                        on_set_mouse_accel: Self::set_mouse_accel,
+                        on_set_telemetry: Self::set_telemetry,
+                        on_toggle_bloatware: Self::toggle_bloatware,
+                        on_select_all_bloatware: Self::select_all_bloatware,
+                        on_clear_bloatware: Self::clear_bloatware,
+                        on_remove_bloatware: Self::confirm_remove_bloatware,
+                    },
+                ));
+            }
+
+            if step_elements.is_empty() {
+                step_elements.push(
+                    div()
+                        .w_full()
+                        .p_6()
+                        .rounded(px(2.0))
+                        .bg(Palette::surface())
+                        .border_1()
+                        .border_color(Palette::border())
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap_3()
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(Palette::text_muted())
+                                .child("No se encontraron programas ni tweaks que coincidan con tu búsqueda."),
+                        )
+                        .child(
+                            Button::new("btn-clear-empty-search")
+                                .outline()
+                                .label("Limpiar búsqueda y filtro")
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.clear_search_and_filter(window, cx);
+                                })),
+                        )
+                        .into_any_element(),
+                );
             }
 
             let gpu_label = match self.gpu {
@@ -1198,7 +1547,8 @@ impl Render for SetUpperApp {
                     .child(left_and_progress)
             };
 
-            // Viewport scrolleable y Scrollbar como hermanos para evitar bugs de recorte/posicionamiento
+            // El listener on_scroll va en el hijo directo de main-scroll para ejecutarse
+            // ANTES del paint_scroll_listener interno de GPUI (evita saltos por bloques).
             let scroll_area = div()
                 .relative()
                 .flex_1()
@@ -1210,42 +1560,48 @@ impl Render for SetUpperApp {
                         .size_full()
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll_handle)
-                        .on_scroll(cx.listener(|this, ev, window, cx| {
-                            cx.stop_propagation();
-                            this.handle_smooth_wheel(ev, window, cx);
-                        }))
                         .child(
                             div()
+                                .id("main-scroll-content")
                                 .w_full()
-                                .max_w(px(980.0))
-                                .mx_auto()
-                                .px(pad_x)
-                                .py_6()
-                                .flex()
-                                .flex_col()
-                                .when_some(self.catalog_warning.clone(), |this, warn| {
-                                    this.child(
-                                        div()
-                                            .mb_5()
-                                            .px_3p5()
-                                            .py_2p5()
-                                            .rounded(px(2.0))
-                                            .bg(Palette::warning_soft())
-                                            .border_1()
-                                            .border_color(Palette::warning())
-                                            .flex()
-                                            .items_center()
-                                            .gap_2()
-                                            .text_xs()
-                                            .text_color(Palette::warning())
-                                            .child(
-                                                Icon::new(IconName::TriangleAlert)
-                                                    .text_color(Palette::warning()),
+                                .min_h_full()
+                                .on_scroll(cx.listener(|this, ev, window, cx| {
+                                    cx.stop_propagation();
+                                    this.handle_smooth_wheel(ev, window, cx);
+                                }))
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .max_w(px(980.0))
+                                        .mx_auto()
+                                        .px(pad_x)
+                                        .py_6()
+                                        .flex()
+                                        .flex_col()
+                                        .when_some(self.catalog_warning.clone(), |this, warn| {
+                                            this.child(
+                                                div()
+                                                    .mb_5()
+                                                    .px_3p5()
+                                                    .py_2p5()
+                                                    .rounded(px(2.0))
+                                                    .bg(Palette::warning_soft())
+                                                    .border_1()
+                                                    .border_color(Palette::warning())
+                                                    .flex()
+                                                    .items_center()
+                                                    .gap_2()
+                                                    .text_xs()
+                                                    .text_color(Palette::warning())
+                                                    .child(
+                                                        Icon::new(IconName::TriangleAlert)
+                                                            .text_color(Palette::warning()),
+                                                    )
+                                                    .child(warn),
                                             )
-                                            .child(warn),
-                                    )
-                                })
-                                .children(step_elements),
+                                        })
+                                        .children(step_elements),
+                                ),
                         ),
                 )
                 .child(Scrollbar::vertical(&self.scroll_handle));

@@ -5,7 +5,7 @@ use windows::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSin
 use windows::Win32::UI::Shell::{
     SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW, ShellExecuteW,
 };
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL};
 use windows::core::{HSTRING, PCWSTR, w};
 
 /// Abre una URL HTTP/HTTPS en el navegador predeterminado usando `ShellExecuteW`.
@@ -60,6 +60,46 @@ pub fn run_elevated_and_wait(exe: &Path, args: &[String]) -> Result<u32> {
 
     if info.hProcess.is_invalid() {
         bail!("No se obtuvo el identificador de proceso del instalador");
+    }
+
+    unsafe {
+        WaitForSingleObject(info.hProcess, INFINITE);
+    }
+
+    let mut code = 0u32;
+    let code_res = unsafe { GetExitCodeProcess(info.hProcess, &mut code) };
+    let _ = unsafe { CloseHandle(info.hProcess) };
+    code_res?;
+    Ok(code)
+}
+
+/// Ejecuta un comando del sistema con elevación UAC (`runas`) y ventana oculta, esperando su código de salida.
+/// IMPORTANTE: llamar siempre desde un hilo de fondo.
+pub fn run_elevated_hidden_and_wait(exe: &str, args: &str) -> Result<u32> {
+    let wide_exe = HSTRING::from(exe);
+    let wide_args = HSTRING::from(args);
+
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS,
+        lpVerb: w!("runas"),
+        lpFile: PCWSTR(wide_exe.as_ptr()),
+        lpParameters: if args.is_empty() {
+            PCWSTR::null()
+        } else {
+            PCWSTR(wide_args.as_ptr())
+        },
+        nShow: SW_HIDE.0,
+        ..Default::default()
+    };
+
+    if let Err(e) = unsafe { ShellExecuteExW(&mut info) } {
+        log::warn!("ShellExecuteExW elevado falló para {exe}: {e}");
+        bail!("Acción cancelada o sin permisos de administrador");
+    }
+
+    if info.hProcess.is_invalid() {
+        bail!("No se obtuvo el identificador de proceso");
     }
 
     unsafe {

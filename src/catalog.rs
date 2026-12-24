@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const CATALOG_VERSION: u32 = 7;
+pub const CATALOG_VERSION: u32 = 8;
 pub const DEFAULT_CATALOG_JSON: &str = include_str!("../assets/catalog.default.json");
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -307,7 +307,7 @@ mod tests {
     #[test]
     fn default_catalog_has_nine_ordered_steps_and_all_vcredist() {
         let cat = Catalog::default_catalog();
-        assert_eq!(cat.version, 7);
+        assert_eq!(cat.version, 8);
 
         let ids: Vec<&str> = cat.steps.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(
@@ -346,6 +346,7 @@ mod tests {
             "Microsoft.DotNet.AspNetCore.8",
             "Microsoft.DotNet.AspNetCore.9",
             "Microsoft.DotNet.AspNetCore.10",
+            "Microsoft.EdgeWebView2Runtime",
         ];
         for id in expected_vc {
             assert!(
@@ -363,7 +364,6 @@ mod tests {
         let cat = Catalog::default_catalog();
         let forbidden = [
             "Microsoft.PowerToys",
-            "7zip.7zip",
             "Rustlang.Rustup",
             "Microsoft.VisualStudioCode",
             "Microsoft.WindowsTerminal",
@@ -428,7 +428,10 @@ mod tests {
         assert!(needs_migration(&v6));
 
         let v7: Value = serde_json::from_str(r#"{"version": 7, "steps": []}"#).unwrap();
-        assert!(!needs_migration(&v7));
+        assert!(needs_migration(&v7));
+
+        let v8: Value = serde_json::from_str(r#"{"version": 8, "steps": []}"#).unwrap();
+        assert!(!needs_migration(&v8));
     }
 
     #[test]
@@ -445,6 +448,11 @@ mod tests {
         assert_eq!(cat.find_item("quick-share").unwrap().winget_id.as_deref(), Some("Google.QuickShare"));
         assert_eq!(cat.find_item("shutter-encoder").unwrap().winget_id.as_deref(), Some("PaulPacifico.ShutterEncoder"));
         assert_eq!(cat.find_item("telegram").unwrap().winget_id.as_deref(), Some("Telegram.TelegramDesktop"));
+        assert_eq!(cat.find_item("webview2").unwrap().winget_id.as_deref(), Some("Microsoft.EdgeWebView2Runtime"));
+        assert_eq!(cat.find_item("7zip").unwrap().winget_id.as_deref(), Some("7zip.7zip"));
+        assert!(cat.find_item("intel-wifi").unwrap().download_url.is_some());
+        assert!(cat.find_item("intel-bluetooth").unwrap().download_url.is_some());
+        assert!(cat.find_item("davinci-resolve-studio").unwrap().download_url.is_some());
 
         // Supp ahora pertenece al paso mis-apps (iXyren)
         let mis_apps = cat.steps.iter().find(|s| s.id == "mis-apps").unwrap();
