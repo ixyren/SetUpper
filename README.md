@@ -2,9 +2,9 @@
 
 Asistente de escritorio en **Rust** para Windows que organiza paso a paso los drivers, librerías y programas que sueles instalar tras formatear el sistema operativo.
 
-## Características (v0.8.1)
+## Características (v0.8.2)
 
-- **Selección múltiple avanzada y botón flotante `SETUP →`**: selecciona categorías completas (con estado indeterminado), grupos rápidos (**VC++ Redist** y **.NET / ASP.NET**), *tweaks* o *bloatware*. El dock flotante mantiene ancho uniforme, chip **Limpiar** en rojo pastel con icono y lista de seleccionados plegable/desplegable con animación.
+- **Selección múltiple avanzada y botón flotante `SETUP`**: selecciona categorías completas (con estado indeterminado), grupos rápidos (**VC++ Redist** y **.NET / ASP.NET**), *tweaks* o *bloatware*. El botón dividido **`SETUP`** integra el guiñito (`ChevronUp` / `ChevronDown`) para desplegar y contraer con animación la lista scrolleable completa de seleccionados junto con el chip **Limpiar** en rojo pastel.
 - **Animación fluida al expandir y contraer categorías** (apps y *Tweaks*) con opacidad y altura interpoladas (`ease_out_quint`).
 
 - **Búsqueda en tiempo real y filtro por categorías** en la cabecera, con despliegue automático de coincidencias y popover para filtrar cualquier categoría o *Tweaks*.

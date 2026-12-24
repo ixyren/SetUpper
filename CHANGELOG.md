@@ -3,6 +3,12 @@
 Todos los cambios notables de **SetUpper** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.8.2] - 2026-12-24
+
+### Mejorado
+- **Ventana flotante de seleccionados scrolleable:** muestra *todos* los elementos seleccionados (sin límite de 6) dentro de un área con scroll propio (`max_h: 240 px`, barra vertical) sin afectar el scroll del catálogo principal, manteniendo el chip rojo pastel **Limpiar** fijo debajo.
+- **Botón `SETUP` dividido con guiñito integrado:** se elimina la barra superior `Seleccionados (N)`; la parte izquierda ejecuta **`SETUP`** y el guiñito derecho (`ChevronUp` / `ChevronDown`) despliega y contrae la lista hacia arriba con animación suave (`ease_in_out` / `ease_out_quint`, `260 ms`).
+
 ## [0.8.1] - 2026-12-24
 
 ### Mejorado

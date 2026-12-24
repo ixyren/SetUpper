@@ -109,6 +109,7 @@ pub struct SetUpperApp {
     setup_list_expanded: bool,
     setup_list_collapsing: bool,
     setup_list_epoch: u64,
+    setup_list_scroll_handle: ScrollHandle,
     pending_toasts: Vec<(bool, String, String)>,
     _watcher: Option<CatalogWatcher>,
 }
@@ -199,6 +200,7 @@ impl SetUpperApp {
             setup_list_expanded: true,
             setup_list_collapsing: false,
             setup_list_epoch: 0,
+            setup_list_scroll_handle: ScrollHandle::new(),
             pending_toasts: Vec::new(),
             _watcher: watcher,
         };
@@ -612,7 +614,7 @@ impl SetUpperApp {
             let expected = self.setup_list_epoch;
             cx.spawn(async move |this, cx| {
                 cx.background_executor()
-                    .timer(Duration::from_millis(230))
+                    .timer(Duration::from_millis(270))
                     .await;
                 let _ = this.update(cx, |app, cx| {
                     if app.setup_list_collapsing && app.setup_list_epoch == expected {
@@ -1935,14 +1937,11 @@ impl Render for SetUpperApp {
                     .child(left_and_progress)
             };
 
-            // Dock flotante animado SETUP con ancho uniforme y lista desplegable/contraíble
+            // Dock flotante animado SETUP con lista scrolleable completa y guiñito integrado
             let setup_dock = if self.selected_entries.is_empty() {
                 None
             } else {
                 let total_sel = self.selected_entries.len();
-                let max_visible_chips = 6usize;
-                let extra = total_sel.saturating_sub(max_visible_chips);
-                let visible_slice = &self.selected_entries[extra..];
                 let chip_shadow = vec![BoxShadow {
                     color: hsla(0.0, 0.0, 0.0, 0.50),
                     offset: point(px(0.0), px(4.0)),
@@ -1959,26 +1958,8 @@ impl Render for SetUpperApp {
                 }];
 
                 let collapsible_list = if self.setup_list_expanded || self.setup_list_collapsing {
-                    let mut chips: Vec<gpui_kit::AnyElement> =
-                        Vec::with_capacity(visible_slice.len() + usize::from(extra > 0) + 1);
-                    if extra > 0 {
-                        chips.push(
-                            div()
-                                .w_full()
-                                .px_2p5()
-                                .py_1()
-                                .rounded(px(2.0))
-                                .bg(Palette::surface())
-                                .border_1()
-                                .border_color(Palette::border_strong())
-                                .shadow(chip_shadow.clone())
-                                .text_xs()
-                                .text_color(Palette::text_muted())
-                                .child(format!("+{extra} más seleccionados"))
-                                .into_any_element(),
-                        );
-                    }
-                    for entry in visible_slice {
+                    let mut chips: Vec<gpui_kit::AnyElement> = Vec::with_capacity(total_sel);
+                    for entry in &self.selected_entries {
                         let dot_color = match entry.kind {
                             SelectionKind::App(_) => Palette::accent(),
                             SelectionKind::Tweak(_) | SelectionKind::Bloatware(_) => {
@@ -2043,48 +2024,69 @@ impl Render for SetUpperApp {
                         );
                     }
 
-                    // Chip rojo pastel para limpiar todos los seleccionados
-                    chips.push(
-                        div()
-                            .id("btn-setup-clear")
-                            .w_full()
-                            .pl_2p5()
-                            .pr_2()
-                            .py_1()
-                            .rounded(px(2.0))
-                            .cursor_pointer()
-                            .bg(Palette::danger_pastel_bg())
-                            .hover(|s| s.bg(Palette::danger_pastel_hover()))
-                            .border_1()
-                            .border_color(Palette::danger_pastel_border())
-                            .shadow(chip_shadow.clone())
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                Icon::new(IconName::BrushCleaning)
-                                    .text_color(Palette::danger_pastel()),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .text_color(Palette::danger_pastel())
-                                    .child("Limpiar"),
-                            )
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.clear_all_selections(cx);
-                            }))
-                            .into_any_element(),
-                    );
+                    let scroll_list = div()
+                        .relative()
+                        .w_full()
+                        .max_h(px(240.0))
+                        .overflow_hidden()
+                        .child(
+                            div()
+                                .id("setup-list-scroll")
+                                .w_full()
+                                .max_h(px(240.0))
+                                .overflow_y_scroll()
+                                .track_scroll(&self.setup_list_scroll_handle)
+                                .child(
+                                    div()
+                                        .w_full()
+                                        .flex()
+                                        .flex_col()
+                                        .gap_1p5()
+                                        .children(chips),
+                                ),
+                        )
+                        .child(Scrollbar::vertical(&self.setup_list_scroll_handle));
 
-                    let est_h = (chips.len() as f32 * 36.0 + 16.0).max(120.0);
+                    // Chip rojo pastel para limpiar todos los seleccionados
+                    let clear_chip = div()
+                        .id("btn-setup-clear")
+                        .w_full()
+                        .pl_2p5()
+                        .pr_2()
+                        .py_1()
+                        .rounded(px(2.0))
+                        .cursor_pointer()
+                        .bg(Palette::danger_pastel_bg())
+                        .hover(|s| s.bg(Palette::danger_pastel_hover()))
+                        .border_1()
+                        .border_color(Palette::danger_pastel_border())
+                        .shadow(chip_shadow)
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            Icon::new(IconName::BrushCleaning)
+                                .text_color(Palette::danger_pastel()),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(Palette::danger_pastel())
+                                .child("Limpiar"),
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.clear_all_selections(cx);
+                        }));
+
+                    let est_h = (total_sel as f32 * 34.0).min(240.0) + 48.0;
                     let list_inner = div()
                         .w_full()
                         .flex()
                         .flex_col()
                         .gap_1p5()
-                        .children(chips);
+                        .child(scroll_list)
+                        .child(clear_chip);
 
                     Some(if self.setup_list_collapsing {
                         list_inner.with_animation(
@@ -2092,12 +2094,12 @@ impl Render for SetUpperApp {
                                 "setup-list-close-{}",
                                 self.setup_list_epoch
                             )),
-                            Animation::new(Duration::from_millis(220))
-                                .with_easing(ease_out_quint()),
+                            Animation::new(Duration::from_millis(260)).with_easing(ease_in_out),
                             move |el, delta| {
                                 let remain = (1.0 - delta).clamp(0.0, 1.0);
                                 el.opacity(remain)
                                     .max_h(px((remain * est_h).max(0.0)))
+                                    .mt(px(delta * 8.0))
                                     .overflow_hidden()
                             },
                         )
@@ -2110,7 +2112,7 @@ impl Render for SetUpperApp {
                             Animation::new(Duration::from_millis(260))
                                 .with_easing(ease_out_quint()),
                             move |el, delta| {
-                                let base = el.opacity(delta);
+                                let base = el.opacity(delta).mt(px((1.0 - delta) * 8.0));
                                 if delta < 0.99 {
                                     base.max_h(px((delta * est_h).max(0.0))).overflow_hidden()
                                 } else {
@@ -2134,6 +2136,7 @@ impl Render for SetUpperApp {
 
                 Some(
                     div()
+                        .id("setup-dock-root")
                         .absolute()
                         .right(px(24.0))
                         .bottom(px(20.0))
@@ -2141,73 +2144,74 @@ impl Render for SetUpperApp {
                         .flex()
                         .flex_col()
                         .gap_1p5()
+                        .on_scroll(|_, _, cx| cx.stop_propagation())
                         .when_some(collapsible_list, |this, list| this.child(list))
-                        .child(
-                            div()
-                                .id("btn-toggle-setup-list")
-                                .w_full()
-                                .px_2p5()
-                                .py_1()
-                                .rounded(px(2.0))
-                                .cursor_pointer()
-                                .bg(Palette::surface())
-                                .hover(|s| s.bg(Palette::surface_hover()))
-                                .border_1()
-                                .border_color(Palette::border_strong())
-                                .shadow(chip_shadow)
-                                .flex()
-                                .items_center()
-                                .justify_between()
-                                .text_xs()
-                                .text_color(Palette::text_muted())
-                                .child(format!("Seleccionados ({total_sel})"))
-                                .child(
-                                    Icon::new(toggle_chevron).text_color(Palette::text_subtle()),
-                                )
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.toggle_setup_list(cx);
-                                })),
-                        )
                         .child(
                             div()
                                 .id("btn-floating-setup")
                                 .w_full()
-                                .cursor_pointer()
-                                .px_3p5()
-                                .py_2p5()
                                 .rounded(px(3.0))
                                 .bg(Palette::accent())
-                                .hover(|s| s.opacity(0.92))
                                 .border_1()
                                 .border_color(border_accent_light)
                                 .shadow(btn_shadow)
+                                .overflow_hidden()
                                 .flex()
                                 .items_center()
-                                .justify_between()
                                 .child(
                                     div()
-                                        .px_1p5()
-                                        .py_0p5()
-                                        .rounded(px(2.0))
-                                        .bg(hsla(0.0, 0.0, 0.0, 0.25))
-                                        .text_xs()
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(Palette::text())
-                                        .child(format!("{total_sel}")),
+                                        .id("btn-floating-setup-run")
+                                        .flex_1()
+                                        .px_3p5()
+                                        .py_2p5()
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(hsla(0.0, 0.0, 1.0, 0.08)))
+                                        .flex()
+                                        .items_center()
+                                        .gap_2p5()
+                                        .child(
+                                            div()
+                                                .px_1p5()
+                                                .py_0p5()
+                                                .rounded(px(2.0))
+                                                .bg(hsla(0.0, 0.0, 0.0, 0.25))
+                                                .text_xs()
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(Palette::text())
+                                                .child(format!("{total_sel}")),
+                                        )
+                                        .child(
+                                            div()
+                                                .flex_1()
+                                                .text_sm()
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(Palette::text())
+                                                .child("SETUP"),
+                                        )
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.run_selected_setup(cx);
+                                        })),
                                 )
                                 .child(
                                     div()
-                                        .text_sm()
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(Palette::text())
-                                        .child("SETUP"),
-                                )
-                                .child(
-                                    Icon::new(IconName::ArrowRight).text_color(Palette::text()),
-                                )
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.run_selected_setup(cx);
-                                })),
+                                        .id("btn-toggle-setup-list")
+                                        .px_3()
+                                        .py_2p5()
+                                        .border_l_1()
+                                        .border_color(border_accent_light)
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(hsla(0.0, 0.0, 1.0, 0.14)))
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .child(
+                                            Icon::new(toggle_chevron).text_color(Palette::text()),
+                                        )
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            cx.stop_propagation();
+                                            this.toggle_setup_list(cx);
+                                        })),
+                                ),
                         )
                         .with_animation(
                             gpui_kit::SharedString::from(format!(
